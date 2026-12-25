@@ -40,13 +40,13 @@ Avoiding a task
   `Normalize → Classify → Local rules → Gemini AI fallback → Category fallback → Validate`
   Works completely offline out of the box across categories (`study`, `exercise`, `cleaning`, `writing`, `coding`, `communication`, `admin`, `creative`, `personal`).
 - **Optional Gemini AI Integration**
-  Bring your own Google Gemini API key (`gemini-1.5-flash`) inside the Stats screen to generate tailored micro-actions and smarter "I'm stuck" decompositions. Stored locally on device via `shared_preferences`.
+  Bring your own Google Gemini API key (`gemini-3.8-flash`) inside the Stats screen to generate tailored micro-actions and smarter "I'm stuck" decompositions. Saving a key checks it straight away, and any Gemini problem is shown under the key field. Stored locally on device via `shared_preferences`.
 - **2-Minute Start Timer**
   Animated countdown ring with encouraging, low-pressure prompts (`120s` start, with `10 min` and `25 min` continuation options).
 - **"I'm Stuck" Cascade**
   If even the starter feels too big, select what's blocking you (*Don't know where to start*, *It's too difficult*, *I'm overwhelmed*, *I'm distracted*, or *I don't feel like doing it*) and Momentum shrinks the action further (up to 5 levels deep).
 - **Session History & Starting Stats**
-  Tracks total starts, completed/continued starts, continuation rate, and active streak days locally using JSON persistence via `shared_preferences`.
+  Tracks total starts, time spent, starts per day, continuation rate, and active streak days locally using JSON persistence via `shared_preferences`.
 - **Onboarding**
   Quick intro flow to explain the 2-minute starting mindset.
 - **Dark-First Aesthetic**
@@ -75,7 +75,7 @@ Avoiding a task
 - **State Management**: `flutter_riverpod`
 - **Navigation**: `go_router`
 - **Local Storage**: `shared_preferences` (JSON-encoded tasks & sessions)
-- **AI (Optional)**: `google_generative_ai` (`gemini-1.5-flash`)
+- **AI (Optional)**: Gemini REST API via `http` (`gemini-3.8-flash`)
 - **UI & Motion**: `google_fonts`, `flutter_animate`
 - **Utilities**: `intl`, `uuid`, `http`
 

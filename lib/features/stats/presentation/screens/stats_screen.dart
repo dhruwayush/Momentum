@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,8 @@ import '../../../../core/providers/app_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/time_utils.dart';
+import '../../../../engine/ai/gemini_service.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../../shared/widgets/momentum_card.dart';
 import '../providers/stats_provider.dart';
@@ -19,12 +22,12 @@ class StatsScreen extends ConsumerStatefulWidget {
 class _StatsScreenState extends ConsumerState<StatsScreen> {
   final TextEditingController _apiKeyController = TextEditingController();
   bool _isSavingKey = false;
+  bool _keyWorks = false;
 
   @override
   void initState() {
     super.initState();
-    final storage = ref.read(localStorageServiceProvider);
-    _apiKeyController.text = storage.getApiKey() ?? '';
+    _apiKeyController.text = ref.read(geminiApiKeyProvider) ?? '';
   }
 
   @override
@@ -34,20 +37,38 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   }
 
   Future<void> _saveApiKey() async {
-    setState(() => _isSavingKey = true);
-    final storage = ref.read(localStorageServiceProvider);
-    await storage.setApiKey(_apiKeyController.text.trim());
-    setState(() => _isSavingKey = false);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gemini API key saved!')),
-      );
+    setState(() {
+      _isSavingKey = true;
+      _keyWorks = false;
+    });
+    final lastError = ref.read(geminiErrorProvider.notifier);
+    await ref.read(geminiApiKeyProvider.notifier).save(_apiKeyController.text);
+    if (!mounted) return;
+
+    // Check the key now, so a bad one is not only discovered mid-task.
+    final gemini = ref.read(geminiServiceProvider);
+    String? error;
+    if (gemini.isAvailable) {
+      try {
+        await gemini.verifyKey();
+      } on GeminiException catch (e) {
+        error = e.message;
+      }
     }
+    lastError.state = error;
+    if (!mounted) return;
+    setState(() {
+      _isSavingKey = false;
+      _keyWorks = gemini.isAvailable && error == null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final stats = ref.watch(statsProvider);
+    final geminiError = ref.watch(geminiErrorProvider);
+
+    final busiestDay = stats.lastSevenDays.map((d) => d.count).reduce(math.max);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -189,11 +210,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'This week\'s momentum sparks',
+                              'Starts per day',
                               style: AppTypography.bodySmall(color: AppColors.textSecondary),
                             ),
                             Text(
-                              '7 days gentle flow',
+                              'Last 7 days',
                               style: AppTypography.labelMedium(color: AppColors.secondary).copyWith(fontSize: 11),
                             ),
                           ],
@@ -202,13 +223,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildSparkBar('M', 0.4),
-                            _buildSparkBar('T', 0.7),
-                            _buildSparkBar('W', 0.3),
-                            _buildSparkBar('T', 0.9),
-                            _buildSparkBar('F', 0.6),
-                            _buildSparkBar('S', 0.3),
-                            _buildSparkBar('S', 1.0, isToday: true),
+                            for (final (index, day) in stats.lastSevenDays.indexed)
+                              _buildSparkBar(
+                                'MTWTFSS'[day.day.weekday - 1],
+                                day.count,
+                                busiestDay,
+                                isToday: index == stats.lastSevenDays.length - 1,
+                              ),
                           ],
                         ),
                       ],
@@ -227,18 +248,18 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'ACTIVATION SPEED',
+                                'MOMENTUM TIME',
                                 style: AppTypography.labelMedium(color: AppColors.secondary)
                                     .copyWith(fontSize: 10, letterSpacing: 0.8),
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '11s',
+                                _formatTotal(stats.totalSeconds),
                                 style: AppTypography.headlineLarge(color: AppColors.textPrimary),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Average start latency',
+                                'Across all your starts',
                                 style: AppTypography.bodySmall(color: AppColors.textSecondary),
                               ),
                             ],
@@ -322,6 +343,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                           isLoading: _isSavingKey,
                           onPressed: _saveApiKey,
                         ),
+                        if (geminiError != null || _keyWorks) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            geminiError != null
+                                ? '$geminiError Using offline starters for now.'
+                                : 'Key saved. Gemini is connected.',
+                            style: AppTypography.bodySmall(
+                              color: geminiError != null ? AppColors.stuck : AppColors.primary,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -336,7 +368,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     );
   }
 
-  Widget _buildSparkBar(String day, double heightFraction, {bool isToday = false}) {
+  /// Whole minutes once past the first, to keep the card to one short line.
+  String _formatTotal(int seconds) =>
+      formatDuration(seconds < 60 ? seconds : seconds - seconds % 60);
+
+  Widget _buildSparkBar(String day, int count, int busiestDay, {bool isToday = false}) {
+    final heightFraction = busiestDay == 0 ? 0.0 : count / busiestDay;
+
     return Column(
       children: [
         Container(

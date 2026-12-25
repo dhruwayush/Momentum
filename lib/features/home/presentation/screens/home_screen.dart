@@ -38,7 +38,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _onStart() {
     final text = _taskController.text.trim();
     if (text.isEmpty) return;
-    context.push(AppRoutes.starter, extra: text);
+    context.push(
+      AppRoutes.starter,
+      extra: {
+        'task': text,
+        'durationSeconds': _selectedDurationMinutes * 60,
+      },
+    );
   }
 
   @override

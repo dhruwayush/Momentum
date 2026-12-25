@@ -13,8 +13,8 @@ class AppConstants {
   static const int longContinueTimerSeconds = 1500; // 25 minutes
 
   // ─── Speed Targets ───────────────────────────────────
-  /// Target: open → starter in < 5 seconds
-  static const int maxStarterGenerationMs = 3000;
+  /// Longest we wait for Gemini before using a local starter instead.
+  static const int maxStarterGenerationMs = 5000;
 
   // ─── Limits ──────────────────────────────────────────
   static const int maxTaskLength = 200;

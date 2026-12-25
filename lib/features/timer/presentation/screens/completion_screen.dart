@@ -1,46 +1,70 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/time_utils.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../../shared/widgets/momentum_card.dart';
+import '../../../../types/index.dart';
+import '../../../history/presentation/providers/history_provider.dart';
 import '../../../stats/presentation/providers/stats_provider.dart';
-import '../providers/timer_provider.dart';
 
 class CompletionScreen extends ConsumerWidget {
-  final String taskName;
-  final int durationSeconds;
-  final String starterAction;
+  /// The session that was just saved by the timer screen.
+  final String sessionId;
+
+  /// Whether the timer ran out, rather than being ended early.
+  final bool reachedEnd;
 
   const CompletionScreen({
     super.key,
-    required this.taskName,
-    required this.durationSeconds,
-    required this.starterAction,
+    required this.sessionId,
+    required this.reachedEnd,
   });
 
-  Future<void> _handleChoice(
+  Future<void> _keepGoing(
     BuildContext context,
-    WidgetRef ref, {
-    required bool continued,
-  }) async {
-    final notifier = ref.read(timerProvider(durationSeconds).notifier);
-    await notifier.recordCompletion(
-      taskName: taskName,
-      starterAction: starterAction,
-      continued: continued,
+    WidgetRef ref,
+    SessionRecord session,
+    int seconds,
+  ) async {
+    await ref.read(historySessionsProvider.notifier).markContinued(session.id);
+    if (!context.mounted) return;
+    context.pushReplacement(
+      AppRoutes.timer,
+      extra: {
+        'starterAction': session.starterAction,
+        'taskName': session.taskName,
+        'durationSeconds': seconds,
+        'sessionId': session.id,
+      },
     );
-    if (context.mounted) {
-      context.go(AppRoutes.home);
-    }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(statsProvider);
+    ref.watch(historySessionsProvider);
+    final session = ref.read(historySessionsProvider.notifier).find(sessionId);
+
+    if (session == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: MomentumButton(
+              text: 'Back to home',
+              onPressed: () => context.go(AppRoutes.home),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -110,7 +134,9 @@ class CompletionScreen extends ConsumerWidget {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                '${durationSeconds ~/ 60}-Minute Micro-Commitment Met',
+                                reachedEnd
+                                    ? '${formatDuration(session.durationSeconds)} Micro-Commitment Met'
+                                    : 'First Step Taken',
                                 style: AppTypography.labelMedium(color: AppColors.primary)
                                     .copyWith(fontSize: 12, fontWeight: FontWeight.w700),
                               ),
@@ -142,7 +168,7 @@ class CompletionScreen extends ConsumerWidget {
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Text(
-                            '$taskName • ${durationSeconds ~/ 60}:00 completed',
+                            '${session.taskName} • ${formatTimer(session.durationSeconds)} completed',
                             style: AppTypography.bodySmall(color: AppColors.textPrimary)
                                 .copyWith(fontWeight: FontWeight.w600),
                           ),
@@ -169,7 +195,7 @@ class CompletionScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '${durationSeconds}s',
+                                formatTimer(session.durationSeconds),
                                 style: AppTypography.headlineLarge(color: AppColors.textPrimary),
                               ),
                               const SizedBox(height: 2),
@@ -196,7 +222,7 @@ class CompletionScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '${stats.totalStarts + 1} Starts',
+                                '${stats.totalStarts} ${stats.totalStarts == 1 ? 'Start' : 'Starts'}',
                                 style: AppTypography.headlineLarge(color: AppColors.textPrimary),
                               ),
                               const SizedBox(height: 2),
@@ -236,11 +262,9 @@ class CompletionScreen extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        _buildStatRow('Activation speed', '12 seconds'),
+                        _buildStatRow('First action taken', session.starterAction),
                         const SizedBox(height: 8),
-                        _buildStatRow('First action taken', starterAction),
-                        const SizedBox(height: 8),
-                        _buildStatRow('Starts today', '${stats.totalStarts + 1} registered'),
+                        _buildStatRow('Starts today', '${stats.startsToday} registered'),
                       ],
                     ),
                   ),
@@ -249,10 +273,30 @@ class CompletionScreen extends ConsumerWidget {
 
                   // Action Buttons (Stitch)
                   MomentumButton(
-                    text: 'KEEP GOING (+10:00) — FLOW MODE',
+                    text: 'KEEP GOING (+10:00)',
                     icon: Icons.trending_up_rounded,
                     height: 58,
-                    onPressed: () => _handleChoice(context, ref, continued: true),
+                    onPressed: () => _keepGoing(
+                      context,
+                      ref,
+                      session,
+                      AppConstants.continueTimerSeconds,
+                    ),
+                  ),
+
+                  const SizedBox(height: AppSpacing.sm),
+
+                  MomentumButton(
+                    text: 'GO DEEPER (+25:00)',
+                    icon: Icons.rocket_launch_rounded,
+                    variant: MomentumButtonVariant.outline,
+                    height: 52,
+                    onPressed: () => _keepGoing(
+                      context,
+                      ref,
+                      session,
+                      AppConstants.longContinueTimerSeconds,
+                    ),
                   ),
 
                   const SizedBox(height: AppSpacing.sm),
@@ -262,7 +306,7 @@ class CompletionScreen extends ConsumerWidget {
                     icon: Icons.check_rounded,
                     variant: MomentumButtonVariant.outline,
                     height: 52,
-                    onPressed: () => _handleChoice(context, ref, continued: false),
+                    onPressed: () => context.go(AppRoutes.home),
                   ),
                   const SizedBox(height: 6),
                   Center(

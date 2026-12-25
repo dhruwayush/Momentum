@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/time_utils.dart';
 import '../../../../shared/widgets/countdown_ring.dart';
 import '../../../../shared/widgets/momentum_button.dart';
+import '../../../history/presentation/providers/history_provider.dart';
 import '../providers/timer_provider.dart';
 
 class TimerScreen extends ConsumerStatefulWidget {
@@ -16,11 +17,15 @@ class TimerScreen extends ConsumerStatefulWidget {
   final String taskName;
   final int durationSeconds;
 
+  /// Set when the user kept going, so the time is added to that session.
+  final String? sessionId;
+
   const TimerScreen({
     super.key,
     required this.starterAction,
     required this.taskName,
     this.durationSeconds = 120,
+    this.sessionId,
   });
 
   @override
@@ -29,11 +34,45 @@ class TimerScreen extends ConsumerStatefulWidget {
 
 class _TimerScreenState extends ConsumerState<TimerScreen> {
   late String _currentAction;
+  final DateTime _startedAt = DateTime.now();
+  bool _isFinishing = false;
 
   @override
   void initState() {
     super.initState();
     _currentAction = widget.starterAction;
+  }
+
+  Future<String> _recordTime() {
+    return ref.read(historySessionsProvider.notifier).recordTimer(
+          sessionId: widget.sessionId,
+          taskName: widget.taskName,
+          starterAction: _currentAction,
+          startedAt: _startedAt,
+          elapsedSeconds: ref.read(timerProvider(widget.durationSeconds)).elapsedSeconds,
+        );
+  }
+
+  /// Saves the session, then shows the completion screen.
+  Future<void> _finish({required bool reachedEnd}) async {
+    if (_isFinishing) return;
+    _isFinishing = true;
+
+    final sessionId = await _recordTime();
+    if (!mounted) return;
+    context.pushReplacement(
+      AppRoutes.completion,
+      extra: {'sessionId': sessionId, 'reachedEnd': reachedEnd},
+    );
+  }
+
+  /// Goes home. If the user had kept going, the extra time so far still counts.
+  Future<void> _leave() async {
+    if (_isFinishing) return;
+    _isFinishing = true;
+
+    if (widget.sessionId != null) await _recordTime();
+    if (mounted) context.go(AppRoutes.home);
   }
 
   void _showStuckSheet(BuildContext context, TimerNotifier timerNotifier) {
@@ -168,7 +207,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                 subtitle: 'Give yourself permission to pause for 5 minutes with zero guilt',
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  context.go(AppRoutes.home);
+                  _leave();
                 },
               ),
             ],
@@ -236,14 +275,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     // Auto navigate on timer completion
     ref.listen(timerProvider(widget.durationSeconds), (previous, next) {
       if (next.isFinished && !(previous?.isFinished ?? false)) {
-        context.pushReplacement(
-          AppRoutes.completion,
-          extra: {
-            'taskName': widget.taskName,
-            'durationSeconds': widget.durationSeconds,
-            'starterAction': _currentAction,
-          },
-        );
+        _finish(reachedEnd: true);
       }
     });
 
@@ -276,7 +308,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                   TextButton(
                     onPressed: () {
                       Navigator.of(ctx).pop();
-                      context.go(AppRoutes.home);
+                      _leave();
                     },
                     child: const Text('Leave', style: TextStyle(color: AppColors.textDisabled)),
                   ),
@@ -441,16 +473,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                     text: 'Done! I Started',
                     icon: Icons.check_circle_outline_rounded,
                     variant: MomentumButtonVariant.ghost,
-                    onPressed: () {
-                      context.pushReplacement(
-                        AppRoutes.completion,
-                        extra: {
-                          'taskName': widget.taskName,
-                          'durationSeconds': widget.durationSeconds,
-                          'starterAction': _currentAction,
-                        },
-                      );
-                    },
+                    onPressed: () => _finish(reachedEnd: false),
                   ),
 
                   const SizedBox(height: AppSpacing.xxl),

@@ -1,14 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/providers/app_providers.dart';
+import '../../../../core/storage/local_storage_service.dart';
+import '../../../../core/utils/string_utils.dart';
 import '../../../../types/index.dart';
 
+/// All saved sessions, newest first. Every session write goes through this
+/// notifier so that history and stats update straight away.
 final historySessionsProvider = StateNotifierProvider<HistoryNotifier, List<SessionRecord>>((ref) {
   final storage = ref.watch(localStorageServiceProvider);
   return HistoryNotifier(storage);
 });
 
 class HistoryNotifier extends StateNotifier<List<SessionRecord>> {
-  final dynamic _storage;
+  final LocalStorageService _storage;
 
   HistoryNotifier(this._storage) : super([]) {
     refresh();
@@ -16,5 +20,57 @@ class HistoryNotifier extends StateNotifier<List<SessionRecord>> {
 
   void refresh() {
     state = _storage.getSessions();
+  }
+
+  SessionRecord? find(String id) {
+    for (final session in state) {
+      if (session.id == id) return session;
+    }
+    return null;
+  }
+
+  /// Saves a finished timer and returns the session's id.
+  ///
+  /// Pass [sessionId] when the user kept going, so the extra time is added to
+  /// that session instead of counting as another start.
+  Future<String> recordTimer({
+    String? sessionId,
+    required String taskName,
+    required String starterAction,
+    required DateTime startedAt,
+    required int elapsedSeconds,
+  }) async {
+    final now = DateTime.now();
+    final existing = sessionId == null ? null : find(sessionId);
+    final id = existing?.id ?? generateId();
+
+    await _save(
+      existing?.copyWith(
+            endedAt: now,
+            durationSeconds: existing.durationSeconds + elapsedSeconds,
+          ) ??
+          SessionRecord(
+            id: id,
+            taskId: id,
+            taskName: taskName,
+            starterAction: starterAction,
+            startedAt: startedAt,
+            endedAt: now,
+            durationSeconds: elapsedSeconds,
+            continued: false,
+            completed: true,
+          ),
+    );
+    return id;
+  }
+
+  Future<void> markContinued(String sessionId) async {
+    final session = find(sessionId);
+    if (session != null) await _save(session.copyWith(continued: true));
+  }
+
+  Future<void> _save(SessionRecord session) async {
+    await _storage.saveSession(session);
+    refresh();
   }
 }

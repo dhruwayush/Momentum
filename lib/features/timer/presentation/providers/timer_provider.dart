@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/providers/app_providers.dart';
-import '../../../../types/index.dart';
 
 class TimerStateData {
   final int totalSeconds;
@@ -17,6 +15,9 @@ class TimerStateData {
   });
 
   double get progress => totalSeconds == 0 ? 0.0 : remainingSeconds / totalSeconds;
+
+  /// Time actually spent, excluding pauses.
+  int get elapsedSeconds => totalSeconds - remainingSeconds;
 
   TimerStateData copyWith({
     int? totalSeconds,
@@ -34,10 +35,9 @@ class TimerStateData {
 }
 
 class TimerNotifier extends StateNotifier<TimerStateData> {
-  final Ref _ref;
   Timer? _timer;
 
-  TimerNotifier(this._ref, int initialDurationSeconds)
+  TimerNotifier(int initialDurationSeconds)
       : super(TimerStateData(
           totalSeconds: initialDurationSeconds,
           remainingSeconds: initialDurationSeconds,
@@ -83,32 +83,6 @@ class TimerNotifier extends StateNotifier<TimerStateData> {
     _startTimer();
   }
 
-  Future<void> recordCompletion({
-    required String taskName,
-    required String starterAction,
-    required bool continued,
-    String? exitReason,
-  }) async {
-    final storage = _ref.read(localStorageServiceProvider);
-    final now = DateTime.now();
-    final elapsedSeconds = state.totalSeconds - state.remainingSeconds;
-
-    final session = SessionRecord(
-      id: '${now.millisecondsSinceEpoch}',
-      taskId: '${now.microsecondsSinceEpoch}',
-      taskName: taskName,
-      starterAction: starterAction,
-      startedAt: now.subtract(Duration(seconds: elapsedSeconds)),
-      endedAt: now,
-      durationSeconds: elapsedSeconds,
-      continued: continued,
-      completed: true,
-      exitReason: exitReason,
-    );
-
-    await storage.saveSession(session);
-  }
-
   @override
   void dispose() {
     _timer?.cancel();
@@ -117,5 +91,5 @@ class TimerNotifier extends StateNotifier<TimerStateData> {
 }
 
 final timerProvider = StateNotifierProvider.family.autoDispose<TimerNotifier, TimerStateData, int>(
-  (ref, durationSeconds) => TimerNotifier(ref, durationSeconds),
+  (ref, durationSeconds) => TimerNotifier(durationSeconds),
 );

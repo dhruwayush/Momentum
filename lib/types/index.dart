@@ -127,6 +127,25 @@ class SessionRecord {
   final bool completed;
   final String? exitReason;
 
+  SessionRecord copyWith({
+    DateTime? endedAt,
+    int? durationSeconds,
+    bool? continued,
+  }) {
+    return SessionRecord(
+      id: id,
+      taskId: taskId,
+      taskName: taskName,
+      starterAction: starterAction,
+      startedAt: startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
+      continued: continued ?? this.continued,
+      completed: completed,
+      exitReason: exitReason,
+    );
+  }
+
   const SessionRecord({
     required this.id,
     required this.taskId,

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/time_utils.dart';
 import '../../../../shared/widgets/countdown_ring.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../../shared/widgets/momentum_card.dart';
@@ -13,14 +15,21 @@ import '../providers/starter_provider.dart';
 class StarterScreen extends ConsumerStatefulWidget {
   final String task;
 
-  const StarterScreen({super.key, required this.task});
+  /// Timer length chosen on the home screen.
+  final int initialSeconds;
+
+  const StarterScreen({
+    super.key,
+    required this.task,
+    this.initialSeconds = AppConstants.initialTimerSeconds,
+  });
 
   @override
   ConsumerState<StarterScreen> createState() => _StarterScreenState();
 }
 
 class _StarterScreenState extends ConsumerState<StarterScreen> {
-  int _selectedSeconds = 120;
+  late int _selectedSeconds = widget.initialSeconds;
 
   @override
   Widget build(BuildContext context) {
@@ -196,24 +205,21 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                               CountdownRing(
                                 size: 210,
                                 progress: 1.0,
-                                timeText: _selectedSeconds == 60
-                                    ? '01:00'
-                                    : _selectedSeconds == 120
-                                        ? '02:00'
-                                        : '05:00',
+                                timeText: formatTimer(_selectedSeconds),
                                 subtitle: 'READY TO IGNITE',
                                 ringColor: AppColors.primary,
                               ),
                               const SizedBox(height: AppSpacing.md),
                               // Micro duration selector pills
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                runSpacing: 8,
                                 children: [
                                   _buildDurationPill('1 min', 60),
-                                  const SizedBox(width: 8),
                                   _buildDurationPill('2 min (Optimal)', 120),
-                                  const SizedBox(width: 8),
                                   _buildDurationPill('5 min', 300),
+                                  _buildDurationPill('10 min', 600),
                                 ],
                               ),
                             ],
@@ -287,7 +293,7 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Just 2 minutes. You can stop anytime.',
+                                      'Just ${formatDuration(_selectedSeconds)}. You can stop anytime.',
                                       style: AppTypography.headlineSmall(color: AppColors.textPrimary)
                                           .copyWith(fontSize: 14),
                                     ),

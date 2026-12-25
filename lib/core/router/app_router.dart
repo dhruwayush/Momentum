@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import '../constants/app_constants.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/starter/presentation/screens/starter_screen.dart';
 import '../../features/timer/presentation/screens/timer_screen.dart';
@@ -28,6 +29,7 @@ class AppRoutes {
 ///   Home → Starter → Timer → Completion
 ///                      ↓
 ///                    Stuck → Timer (smaller action)
+///   Completion → Timer (keep going, same session)
 final GoRouter appRouter = GoRouter(
   initialLocation: AppRoutes.home,
   routes: [
@@ -38,8 +40,11 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.starter,
       builder: (context, state) {
-        final task = state.extra as String? ?? '';
-        return StarterScreen(task: task);
+        final args = state.extra as Map<String, dynamic>? ?? {};
+        return StarterScreen(
+          task: args['task'] as String? ?? '',
+          initialSeconds: args['durationSeconds'] as int? ?? AppConstants.initialTimerSeconds,
+        );
       },
     ),
     GoRoute(
@@ -49,7 +54,8 @@ final GoRouter appRouter = GoRouter(
         return TimerScreen(
           starterAction: args['starterAction'] as String? ?? '',
           taskName: args['taskName'] as String? ?? '',
-          durationSeconds: args['durationSeconds'] as int? ?? 120,
+          durationSeconds: args['durationSeconds'] as int? ?? AppConstants.initialTimerSeconds,
+          sessionId: args['sessionId'] as String?,
         );
       },
     ),
@@ -58,9 +64,8 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) {
         final args = state.extra as Map<String, dynamic>? ?? {};
         return CompletionScreen(
-          taskName: args['taskName'] as String? ?? '',
-          durationSeconds: args['durationSeconds'] as int? ?? 120,
-          starterAction: args['starterAction'] as String? ?? '',
+          sessionId: args['sessionId'] as String? ?? '',
+          reachedEnd: args['reachedEnd'] as bool? ?? false,
         );
       },
     ),
