@@ -74,46 +74,6 @@ class StarterAction {
   );
 }
 
-/// A recorded task.
-class TaskRecord {
-  final String id;
-  final String originalTask;
-  final TaskCategory category;
-  final String starterAction;
-  final String starterType;
-  final DateTime createdAt;
-
-  const TaskRecord({
-    required this.id,
-    required this.originalTask,
-    required this.category,
-    required this.starterAction,
-    required this.starterType,
-    required this.createdAt,
-  });
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'originalTask': originalTask,
-        'category': category.name,
-        'starterAction': starterAction,
-        'starterType': starterType,
-        'createdAt': createdAt.toIso8601String(),
-      };
-
-  factory TaskRecord.fromJson(Map<String, dynamic> json) => TaskRecord(
-        id: json['id'] as String,
-        originalTask: json['originalTask'] as String,
-        category: TaskCategory.values.firstWhere(
-          (c) => c.name == json['category'],
-          orElse: () => TaskCategory.unknown,
-        ),
-        starterAction: json['starterAction'] as String,
-        starterType: json['starterType'] as String,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-      );
-}
-
 /// A recorded session.
 class SessionRecord {
   final String id;

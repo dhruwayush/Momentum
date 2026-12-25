@@ -2,14 +2,17 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../types/index.dart';
+import '../utils/string_utils.dart';
 
 /// Local persistence service for Momentum using SharedPreferences JSON storage.
 class LocalStorageService {
-  static const String _keyTasks = 'momentum_tasks_v1';
   static const String _keyActiveTimer = 'momentum_active_timer_v1';
   static const String _keySessions = 'momentum_sessions_v1';
+  static const String _keySteps = 'momentum_steps_v1';
+  static const String _keyReminder = 'momentum_reminder_minutes';
   static const String _keyApiKey = 'momentum_gemini_api_key';
-  static const String _keyOnboardingDone = 'momentum_onboarding_done';
+  // v2: the three-page onboarding, which everyone sees once.
+  static const String _keyOnboardingDone = 'momentum_onboarding_v2_done';
 
   final SharedPreferences _prefs;
 
@@ -34,21 +37,6 @@ class LocalStorageService {
     return records;
   }
 
-  // --- Tasks ---
-
-  List<TaskRecord> getTasks() {
-    return _readAll(_keyTasks, TaskRecord.fromJson)
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-  }
-
-  Future<void> saveTask(TaskRecord task) async {
-    final tasks = getTasks();
-    tasks.removeWhere((t) => t.id == task.id);
-    tasks.insert(0, task);
-    final jsonList = tasks.map((t) => jsonEncode(t.toJson())).toList();
-    await _prefs.setStringList(_keyTasks, jsonList);
-  }
-
   // --- Sessions ---
 
   List<SessionRecord> getSessions() {
@@ -62,6 +50,50 @@ class LocalStorageService {
     sessions.insert(0, session);
     final jsonList = sessions.map((s) => jsonEncode(s.toJson())).toList();
     await _prefs.setStringList(_keySessions, jsonList);
+  }
+
+  Future<void> deleteSession(String id) async {
+    final sessions = getSessions()..removeWhere((s) => s.id == id);
+    await _prefs.setStringList(
+      _keySessions,
+      sessions.map((s) => jsonEncode(s.toJson())).toList(),
+    );
+  }
+
+  /// Deletes every session and remembered step. Settings are kept.
+  Future<void> deleteHistory() async {
+    await _prefs.remove(_keySessions);
+    await _prefs.remove(_keySteps);
+  }
+
+  // --- First step last used for each task ---
+
+  static const int _maxSteps = 200;
+
+  Map<String, String> _getSteps() {
+    final saved = _prefs.getString(_keySteps);
+    if (saved == null) return {};
+    try {
+      return Map<String, String>.from(jsonDecode(saved) as Map);
+    } catch (e) {
+      debugPrint('Skipped damaged first steps: $e');
+      return {};
+    }
+  }
+
+  String? getStep(String task) => _getSteps()[normalizeTask(task)];
+
+  /// Remembers [step] for [task], or forgets it if [step] is null.
+  Future<void> setStep(String task, String? step) async {
+    final key = normalizeTask(task);
+    if (key.isEmpty) return;
+    // Re-adding moves it to the end, so the oldest are dropped first.
+    final steps = _getSteps()..remove(key);
+    if (step != null) steps[key] = step;
+    while (steps.length > _maxSteps) {
+      steps.remove(steps.keys.first);
+    }
+    await _prefs.setString(_keySteps, jsonEncode(steps));
   }
 
   // --- Running timer ---
@@ -88,9 +120,6 @@ class LocalStorageService {
   // --- Stats Calculations ---
 
   int getTotalStarts() => getSessions().length;
-
-  int getCompletedStarts() =>
-      getSessions().where((s) => s.completed || s.continued).length;
 
   int getContinuedCount() => getSessions().where((s) => s.continued).length;
 
@@ -126,6 +155,17 @@ class LocalStorageService {
   }
 
   // --- Config / Settings ---
+
+  /// When the daily reminder comes, in minutes after midnight. Null when off.
+  int? getReminder() => _prefs.getInt(_keyReminder);
+
+  Future<void> setReminder(int? minutes) async {
+    if (minutes == null) {
+      await _prefs.remove(_keyReminder);
+    } else {
+      await _prefs.setInt(_keyReminder, minutes);
+    }
+  }
 
   String? getApiKey() => _prefs.getString(_keyApiKey);
 

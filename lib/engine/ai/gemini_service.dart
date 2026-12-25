@@ -44,7 +44,12 @@ class GeminiService {
   }
 
   /// Generate smallest physical starter action for an ambiguous or complex task.
-  Future<StarterAction?> generateStarter(String task) async {
+  ///
+  /// [turnedDown] holds steps the user did not want.
+  Future<StarterAction?> generateStarter(
+    String task, {
+    List<String> turnedDown = const [],
+  }) async {
     if (!isAvailable) return null;
 
     return _generateAction(
@@ -59,6 +64,7 @@ Rules:
 4. Exactly one action, as one short sentence.
 
 User Task: "$task"
+${turnedDown.isEmpty ? '' : 'The user did not want these steps, so give a clearly different one: ${turnedDown.map((step) => '"$step"').join(', ')}'}
 ''',
       starterType: 'ai_starter',
       defaultSeconds: 20,

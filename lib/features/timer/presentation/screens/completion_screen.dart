@@ -8,8 +8,6 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/time_utils.dart';
 import '../../../../shared/widgets/momentum_button.dart';
-import '../../../../shared/widgets/momentum_card.dart';
-import '../../../../shared/widgets/spread_row.dart';
 import '../../../../types/index.dart';
 import '../../../history/presentation/providers/history_provider.dart';
 import '../../../stats/presentation/providers/stats_provider.dart';
@@ -18,13 +16,9 @@ class CompletionScreen extends ConsumerWidget {
   /// The session that was just saved by the timer screen.
   final String sessionId;
 
-  /// Whether the timer ran out, rather than being ended early.
-  final bool reachedEnd;
-
   const CompletionScreen({
     super.key,
     required this.sessionId,
-    required this.reachedEnd,
   });
 
   Future<void> _keepGoing(
@@ -129,44 +123,9 @@ class CompletionScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 16),
-
-                        // Micro-commitment met badge
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.primary,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  reachedEnd
-                                      ? '${formatDuration(session.durationSeconds)} done'
-                                      : 'First step done',
-                                  style: AppTypography.labelMedium(color: AppColors.primary)
-                                      .copyWith(fontSize: 12, fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-
                         // Title
                         Text(
-                          'You started. 🔥',
+                          'You started.',
                           textAlign: TextAlign.center,
                           style: AppTypography.displayMedium(color: AppColors.textPrimary)
                               .copyWith(fontSize: 32, fontWeight: FontWeight.w800),
@@ -189,7 +148,7 @@ class CompletionScreen extends ConsumerWidget {
                             border: Border.all(color: AppColors.border),
                           ),
                           child: Text(
-                            '${session.taskName} • ${formatTimer(session.durationSeconds)} completed',
+                            '${session.taskName} • ${formatDuration(session.durationSeconds)}',
                             textAlign: TextAlign.center,
                             style: AppTypography.bodySmall(color: AppColors.textPrimary)
                                 .copyWith(fontWeight: FontWeight.w600),
@@ -201,90 +160,13 @@ class CompletionScreen extends ConsumerWidget {
 
                   const SizedBox(height: AppSpacing.md),
 
-                  // Dual Cards (Stitch)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: MomentumCard(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'THIS SESSION',
-                                style: AppTypography.labelMedium(color: AppColors.secondary)
-                                    .copyWith(fontSize: 10, letterSpacing: 0.8),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                formatTimer(session.durationSeconds),
-                                style: AppTypography.headlineLarge(color: AppColors.textPrimary),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'You got going',
-                                style: AppTypography.bodySmall(color: AppColors.primary)
-                                    .copyWith(fontWeight: FontWeight.w600),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: MomentumCard(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'ALL TIME',
-                                style: AppTypography.labelMedium(color: AppColors.secondary)
-                                    .copyWith(fontSize: 10, letterSpacing: 0.8),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${stats.totalStarts} ${stats.totalStarts == 1 ? 'Start' : 'Starts'}',
-                                style: AppTypography.headlineLarge(color: AppColors.textPrimary),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Every one counts',
-                                style: AppTypography.bodySmall(color: AppColors.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: AppSpacing.md),
-
-                  // Session Micro-Stats (Stitch)
-                  MomentumCard(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.bolt_rounded, size: 18, color: AppColors.primary),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                'Your session',
-                                style: AppTypography.headlineSmall(color: AppColors.textPrimary)
-                                    .copyWith(fontSize: 14),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        _buildStatRow('First step', session.starterAction),
-                        const SizedBox(height: 8),
-                        _buildStatRow('Starts today', '${stats.startsToday}'),
-                      ],
-                    ),
+                  Text(
+                    stats.startsToday == 1
+                        ? 'Your first start today'
+                        : '${stats.startsToday} starts today',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodyMedium(color: AppColors.primary)
+                        .copyWith(fontWeight: FontWeight.w700),
                   ),
 
                   const SizedBox(height: AppSpacing.xl),
@@ -326,13 +208,6 @@ class CompletionScreen extends ConsumerWidget {
                     height: 52,
                     onPressed: () => context.go(AppRoutes.home),
                   ),
-                  const SizedBox(height: 6),
-                  Center(
-                    child: Text(
-                      'That\'s okay. You started.',
-                      style: AppTypography.bodySmall(color: AppColors.textSecondary),
-                    ),
-                  ),
 
                   const SizedBox(height: AppSpacing.xxl),
                 ],
@@ -342,25 +217,5 @@ class CompletionScreen extends ConsumerWidget {
         ),
       ),
       );
-  }
-
-  Widget _buildStatRow(String label, String value) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: SpreadRow(
-        children: [
-          Text(label, style: AppTypography.bodySmall(color: AppColors.textSecondary)),
-          Text(
-            value,
-            style: AppTypography.bodySmall(color: AppColors.textPrimary)
-                .copyWith(fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
-    );
   }
 }

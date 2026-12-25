@@ -82,6 +82,28 @@ class HistoryNotifier extends StateNotifier<List<SessionRecord>> {
     if (session != null) await _save(session.copyWith(continued: true));
   }
 
+  /// Deletes [session], and the step remembered for its task once no other
+  /// session has that task. Returns a function that undoes it.
+  Future<Future<void> Function()> delete(SessionRecord session) async {
+    final task = session.taskName;
+    final step = _storage.getStep(task);
+    await _storage.deleteSession(session.id);
+    final isLast = !_storage
+        .getSessions()
+        .any((other) => normalizeTask(other.taskName) == normalizeTask(task));
+    if (isLast) await _storage.setStep(task, null);
+    refresh();
+    return () async {
+      if (isLast) await _storage.setStep(task, step);
+      await _save(session);
+    };
+  }
+
+  Future<void> deleteAll() async {
+    await _storage.deleteHistory();
+    refresh();
+  }
+
   Future<void> _save(SessionRecord session) async {
     await _storage.saveSession(session);
     refresh();

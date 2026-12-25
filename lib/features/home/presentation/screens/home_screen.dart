@@ -3,15 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/providers/app_providers.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/timer_alerts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../history/presentation/providers/history_provider.dart';
-import '../../../../shared/widgets/momentum_card.dart';
 import '../../../../shared/widgets/spread_row.dart';
-import '../../../stats/presentation/providers/stats_provider.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -24,12 +24,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final TextEditingController _taskController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   int _selectedDurationMinutes = 2;
+  bool _isStarting = false;
 
   final List<Map<String, dynamic>> _quickPresets = [
     {'label': 'Study', 'task': 'Study chapter notes', 'icon': Icons.menu_book_rounded},
     {'label': 'Write', 'task': 'Draft email outline', 'icon': Icons.edit_note_rounded},
     {'label': 'Clean', 'task': 'Clear desk clutter', 'icon': Icons.cleaning_services_rounded},
-    {'label': 'Code', 'task': 'Fix single unit test', 'icon': Icons.terminal_rounded},
+    {'label': 'Go out', 'task': 'Go for a walk', 'icon': Icons.directions_walk_rounded},
   ];
 
   @override
@@ -56,6 +57,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  /// Starts a recent task straight away, with the first step used last time.
+  Future<void> _startAgain(String task) async {
+    final step = ref.read(localStorageServiceProvider).getStep(task);
+    if (step == null) return _openStarter(task);
+    if (_isStarting) return;
+    _isStarting = true;
+    await ref.read(timerAlertsProvider).askToNotify();
+    _isStarting = false;
+    if (!mounted) return;
+    context.push(
+      AppRoutes.timer,
+      extra: {
+        'starterAction': step,
+        'taskName': task,
+        'durationSeconds': _selectedDurationMinutes * 60,
+      },
+    );
+  }
+
   void _onStart() {
     final text = _taskController.text.trim();
     if (text.isEmpty) {
@@ -67,7 +87,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final stats = ref.watch(statsProvider);
     final recentTasks = ref.watch(recentTasksProvider);
 
     return Scaffold(
@@ -113,19 +132,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ],
                         ),
                       ),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.bar_chart_rounded, color: AppColors.textSecondary),
-                            onPressed: () => context.push(AppRoutes.stats),
-                            tooltip: 'Stats',
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.history_rounded, color: AppColors.textSecondary),
-                            onPressed: () => context.push(AppRoutes.history),
-                            tooltip: 'History',
-                          ),
-                        ],
+                      IconButton(
+                        icon: const Icon(Icons.bar_chart_rounded, color: AppColors.textSecondary),
+                        onPressed: () => context.push(AppRoutes.stats),
+                        tooltip: 'Stats and history',
                       ),
                     ],
                   ),
@@ -170,7 +180,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       children: [
                         // Text input row
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
                           child: Row(
                             children: [
                               const Icon(
@@ -179,6 +189,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 size: 22,
                               ),
                               const SizedBox(width: 12),
+                              const SizedBox(height: 48),
                               Expanded(
                                 child: TextField(
                                   controller: _taskController,
@@ -191,7 +202,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     hintStyle: AppTypography.bodyLarge(
                                       color: AppColors.textSecondary.withValues(alpha: 0.6),
                                     ),
+                                    filled: false,
                                     border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
                                     isDense: true,
                                     contentPadding: EdgeInsets.zero,
                                   ),
@@ -204,25 +218,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ),
                               ),
                               if (_taskController.text.isNotEmpty)
-                                GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      _taskController.clear();
-                                    });
-                                  },
-                                  child: Container(
-                                    width: 26,
-                                    height: 26,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.surfaceContainerLow,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.close_rounded,
-                                      size: 16,
-                                      color: AppColors.textSecondary,
-                                    ),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                    color: AppColors.textSecondary,
                                   ),
+                                  tooltip: 'Clear',
+                                  onPressed: _taskController.clear,
                                 ),
                             ],
                           ),
@@ -254,7 +257,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               Wrap(
                                 spacing: 6,
                                 runSpacing: 6,
-                                children: [2, 5, 10].map((mins) {
+                                children: [1, 2, 5, 10].map((mins) {
                                   final isSelected = _selectedDurationMinutes == mins;
                                   return GestureDetector(
                                     onTap: () => setState(() => _selectedDurationMinutes = mins),
@@ -311,8 +314,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             _buildChip(
                               icon: Icons.replay_rounded,
                               label: task,
-                              tooltip: 'Start again: $task',
-                              onPressed: () => _openStarter(task),
+                              tooltip: 'Start now: $task',
+                              onPressed: () => _startAgain(task),
                             ),
                       ],
                     ),
@@ -337,94 +340,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       icon: Icons.spa_rounded,
                       height: 60,
                       onPressed: _onStart,
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.xl),
-
-                  // Momentum Affirmation Widget (Stitch)
-                  MomentumCard(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(Icons.eco_rounded, color: AppColors.primary, size: 24),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SpreadRow(
-                                children: [
-                                  Text(
-                                    '${stats.totalStarts} ${stats.totalStarts == 1 ? 'start' : 'starts'} recorded',
-                                    style: AppTypography.headlineSmall(color: AppColors.textPrimary),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary.withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      '${stats.continuationRate.toStringAsFixed(0)}% kept going',
-                                      style: AppTypography.labelMedium(color: AppColors.primary)
-                                          .copyWith(fontSize: 11),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'You don\'t need to finish. You only need to start.',
-                                style: AppTypography.bodySmall(color: AppColors.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.md),
-
-                  // Why it works (Stitch)
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'WHY IT WORKS',
-                          style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
-                            letterSpacing: 1.0,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'The first two minutes are the hardest',
-                          style: AppTypography.headlineSmall(color: AppColors.textPrimary),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Once you have started, carrying on is easier.',
-                          style: AppTypography.bodySmall(color: AppColors.textSecondary),
-                        ),
-                      ],
                     ),
                   ),
 

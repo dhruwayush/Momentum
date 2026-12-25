@@ -59,7 +59,7 @@ void main() {
     await returnToApp(tester);
     await settle(tester);
 
-    expect(find.text('You started. 🔥'), findsOneWidget);
+    expect(find.text('You started.'), findsOneWidget);
     expect(storage.getSessions().single.durationSeconds, 120);
   });
 
@@ -165,7 +165,7 @@ void main() {
 
       await runTimer(tester, 72);
       await settle(tester);
-      expect(find.text('You started. 🔥'), findsOneWidget);
+      expect(find.text('You started.'), findsOneWidget);
       expect(storage.getSessions().single.durationSeconds, 120);
     });
 
@@ -173,14 +173,15 @@ void main() {
       final calls = recordAlerts(tester);
       final storage = await launchApp(tester, saved: savedTimer(const Duration(minutes: 20)));
       await settle(tester);
-      expect(find.text('You started. 🔥'), findsOneWidget);
+      expect(find.text('You started.'), findsOneWidget);
       expect(storage.getSessions().single.taskName, 'Study math');
       expect(storage.getSessions().single.durationSeconds, 120);
       expect(storage.getActiveTimer(), isNull);
       expect(calls.map((c) => c.method), isNot(contains('finished')));
 
       await tapText(tester, 'I\'M DONE FOR NOW');
-      expect(find.text('1 start recorded'), findsOneWidget);
+      await openStats(tester);
+      expect(find.text('start'), findsOneWidget);
     });
 
     testWidgets('extra time goes to the session it belongs to', (tester) async {
@@ -244,7 +245,8 @@ void main() {
         await leave(tester);
 
         expect(find.text('That\'s okay. You started.'), findsOneWidget);
-        expect(find.text('1 start recorded'), findsOneWidget);
+        await openStats(tester);
+        expect(find.text('start'), findsOneWidget);
         final session = storage.getSessions().single;
         expect(session.durationSeconds, inInclusiveRange(20, 24));
         expect(session.completed, isFalse);

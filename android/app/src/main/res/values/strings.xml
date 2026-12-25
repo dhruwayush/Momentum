@@ -4,4 +4,10 @@
     <string name="timer_done_title">Time\'s up. You started!</string>
     <string name="timer_done_text">Tap to stop here or keep going.</string>
     <string name="timer_done_task">%1$s: tap to stop here or keep going.</string>
+    <string name="reminder_channel">Daily reminder</string>
+    <string name="reminder_title">What are you avoiding?</string>
+    <string name="reminder_text">Two minutes is enough to start.</string>
+    <string name="widget_label">Recent tasks</string>
+    <string name="widget_empty">Tap to start</string>
+    <string name="widget_description">Start a recent task from your home screen.</string>
 </resources>

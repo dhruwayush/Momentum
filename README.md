@@ -27,7 +27,7 @@ Avoiding a task
   → Type what you're avoiding
   → Get one tiny physical starter action
   → Start a 2-minute timer
-      ├── Stuck? → Pick why → Make the action even smaller (up to 5x cascade)
+      ├── Stuck? → Pick why → Get a smaller step, or a different one
       └── Started! → Keep going (10 min / 25 min) or finish guilt-free
 ```
 
@@ -43,14 +43,18 @@ Avoiding a task
   Bring your own Google Gemini API key (`gemini-3.8-flash`) inside the Stats screen to generate tailored micro-actions and smarter "I'm stuck" decompositions. Saving a key checks it straight away, and any Gemini problem is shown under the key field. Stored locally on device via `shared_preferences`.
 - **2-Minute Start Timer**
   Animated countdown ring with encouraging, low-pressure prompts (`120s` start, with `10 min` and `25 min` continuation options). It follows the clock, so it stays right while the phone is locked, keeps the screen on while it runs, and plays a sound and vibrates at the end. If the phone is locked or another app is open, a notification tells you instead. A running timer survives Android closing the app. Leaving early still counts as a start.
-- **"I'm Stuck" Cascade**
-  If even the starter feels too big, select what's blocking you (*it feels too big*, *don't know where to start*, *overwhelmed*, or *too tired*). *It feels too big* shrinks the action step by step (up to 5 levels), starting with a smaller version of the task itself.
-- **Start Again**
-  Recent tasks are on the home screen, and tapping any session in History starts that task again.
-- **Session History & Starting Stats**
-  Tracks total starts, time spent, starts per day, continuation rate, and active streak days locally using JSON persistence via `shared_preferences`.
+- **"Not This" and Your Own Step**
+  Turn a step down to get a different one, or write your own. Momentum remembers the step you started with and offers it the next time you enter that task.
+- **"I'm Stuck"**
+  Say what's blocking you during the timer: *it feels too big* makes the step smaller, *don't know where to start* gives a different one, *overwhelmed* starts with slow breaths, and *too tired* stops without guilt.
+- **Start Again in One Tap**
+  Recent tasks on the home screen start straight away with the step you used last time. On Android, a home screen widget opens them too.
+- **Daily Reminder (Android, Optional)**
+  One notification a day at a time you pick. It is off by default, and skipped on days you have already started something.
+- **Stats & History**
+  Total starts, time spent, starts per day, continuation rate, streak and past sessions, stored only on the device. You can delete one session or all of them.
 - **Onboarding**
-  A one-screen intro to the 2-minute starting mindset, shown the first time the app opens.
+  Three short pages on how it works, shown the first time the app opens. You can skip them, or open them again from Stats.
 - **Dark-First Aesthetic**
   Warm basalt backdrop (`#0C0A09` / `#161311`), ember spark activation accents (`#F97316`), and terra sage calming tones (`#4A7C59`).
 
@@ -61,12 +65,10 @@ Avoiding a task
 | Screen | Route | Purpose |
 | --- | --- | --- |
 | **Home** | `/` | Prompt (*"What are you avoiding?"*) + task input + start trigger |
-| **Starter** | `/starter` | Shows the smallest physical first step to kick things off |
+| **Starter** | `/starter` | The first step: start it, shrink it, swap it or write your own |
 | **Timer** | `/timer` | Focused countdown ring with an **I'm stuck** escape hatch |
 | **Completion** | `/completion` | Celebrate starting; choose to keep going (`10m` / `25m`) or finish |
-| **Stuck** | `/stuck` | Identifies friction and decomposes the step into a smaller action |
-| **History** | `/history` | Log of past starting sessions |
-| **Stats** | `/stats` | Starting metrics, streak, and optional Gemini API key configuration |
+| **Stats** | `/stats` | Stats, history, daily reminder, and optional Gemini API key |
 | **Onboarding** | `/onboarding` | Introduces the Momentum loop |
 
 ---
@@ -76,7 +78,7 @@ Avoiding a task
 - **Framework**: Flutter (Dart SDK `>=3.0.0 <4.0.0`) — Android & Web ready
 - **State Management**: `flutter_riverpod`
 - **Navigation**: `go_router`
-- **Local Storage**: `shared_preferences` (JSON-encoded tasks & sessions)
+- **Local Storage**: `shared_preferences` (JSON-encoded sessions and first steps)
 - **AI (Optional)**: Gemini REST API via `http` (`gemini-3.8-flash`)
 - **Font**: Hanken Grotesk, bundled in `assets/fonts` ([OFL licence](assets/fonts/OFL.txt))
 
@@ -89,10 +91,10 @@ lib/
 ├── main.dart
 ├── app.dart
 ├── core/
-│   ├── constants/        # App identity, timer durations, encouraging copy
+│   ├── constants/        # App name, timer durations, limits
 │   ├── providers/        # Riverpod app-level providers
 │   ├── router/           # GoRouter routes & navigation flow
-│   ├── services/         # TimerAlerts (screen on, sound, alarm; see TimerAlarm.kt)
+│   ├── services/         # Timer alerts, daily reminder and home screen widget (Android side in Kotlin)
 │   ├── storage/          # LocalStorageService (SharedPreferences JSON)
 │   ├── theme/            # Colors, typography, spacing, dark theme
 │   └── utils/            # String & time helpers
@@ -100,17 +102,15 @@ lib/
 │   ├── ai/               # Optional GeminiService
 │   ├── classifier/       # TaskClassifier (rule-based category detection)
 │   ├── generator/        # StarterGenerator (offline-first pipeline)
-│   ├── personalization/  # PatternEngine
-│   ├── rules/            # Built-in starter rules & category fallbacks
+│   ├── rules/            # Built-in steps, alternatives & category fallbacks
 │   └── validator/        # StarterValidator
 ├── features/
 │   ├── home/
 │   ├── onboarding/
 │   ├── starter/
 │   ├── timer/            # Timer & Completion screens
-│   ├── stuck/
 │   ├── history/
-│   └── stats/            # Stats & Gemini API key settings
+│   └── stats/            # Stats, history, reminder & Gemini API key settings
 ├── shared/widgets/       # CountdownRing, MomentumButton, MomentumCard, SpreadRow
 └── types/                # Data models & enums
 ```

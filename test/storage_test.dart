@@ -36,7 +36,8 @@ void main() {
 
   testWidgets('the app opens with damaged records', (tester) async {
     await launchApp(tester, saved: {'momentum_sessions_v1': damagedSessions});
-    expect(find.text('1 start recorded'), findsOneWidget);
+    await openStats(tester);
+    expect(find.text('Task'), findsOneWidget);
   });
 
   group('streak', () {

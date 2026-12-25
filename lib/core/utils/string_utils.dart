@@ -17,18 +17,6 @@ String normalizeTask(String input) {
       .trim();
 }
 
-/// Capitalize the first letter of a string.
-String capitalize(String input) {
-  if (input.isEmpty) return input;
-  return input[0].toUpperCase() + input.substring(1);
-}
-
-/// Truncate a string to a max length with ellipsis.
-String truncate(String input, int maxLength) {
-  if (input.length <= maxLength) return input;
-  return '${input.substring(0, maxLength - 1)}…';
-}
-
 /// Generate a simple UUID v4 (no external dependency).
 String generateId() {
   final now = DateTime.now().microsecondsSinceEpoch;

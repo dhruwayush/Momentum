@@ -27,7 +27,7 @@ Future<LocalStorageService> launchApp(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
   SharedPreferences.setMockInitialValues({
-    if (!newUser) 'momentum_onboarding_done': true,
+    if (!newUser) 'momentum_onboarding_v2_done': true,
     ...saved,
   });
   final storage = await LocalStorageService.create();
@@ -65,6 +65,12 @@ Future<void> settle(WidgetTester tester) async {
 /// Sends the system back button.
 Future<void> pressBack(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
+  await settle(tester);
+}
+
+/// Opens the stats screen from home.
+Future<void> openStats(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.bar_chart_rounded));
   await settle(tester);
 }
 

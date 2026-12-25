@@ -660,23 +660,24 @@ class StarterRules {
     TaskCategory.unknown: StarterAction.fallback,
   };
 
-  /// Find a matching starter rule for the given task and category.
+  /// The first rule in [category] that fits the task.
   static StarterAction? findMatch(String rawTask, TaskCategory category) {
-    final categoryRules = rules[category];
-    if (categoryRules == null) return null;
+    final rule = _matches(rawTask, category).firstOrNull;
+    if (rule == null) return null;
+    return StarterAction(
+      action: rule.action,
+      starterType: rule.starterType,
+      confidence: 0.9,
+      isFromAI: false,
+    );
+  }
 
+  /// Every step that fits the task, best first.
+  static List<String> allMatches(String rawTask, TaskCategory category) =>
+      [for (final rule in _matches(rawTask, category)) rule.action];
+
+  static Iterable<StarterRule> _matches(String rawTask, TaskCategory category) {
     final task = KeywordMatcher(rawTask);
-    for (final rule in categoryRules) {
-      if (rule.keywords.every(task.contains)) {
-        return StarterAction(
-          action: rule.action,
-          starterType: rule.starterType,
-          confidence: 0.9,
-          isFromAI: false,
-        );
-      }
-    }
-
-    return null;
+    return (rules[category] ?? const []).where((rule) => rule.keywords.every(task.contains));
   }
 }

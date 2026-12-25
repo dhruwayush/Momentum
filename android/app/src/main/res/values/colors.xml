@@ -2,4 +2,8 @@
 <resources>
     <!-- Same as AppColors.background in lib/core/theme/app_colors.dart -->
     <color name="app_background">#0C0A09</color>
+    <!-- AppColors.surfaceContainer, textPrimary and primary -->
+    <color name="widget_task">#221F1D</color>
+    <color name="widget_text">#FAFAF9</color>
+    <color name="widget_accent">#F97316</color>
 </resources>

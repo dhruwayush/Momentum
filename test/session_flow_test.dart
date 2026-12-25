@@ -14,10 +14,8 @@ void main() {
     await runTimer(tester, 120);
     await settle(tester);
 
-    expect(find.text('Study math • 02:00 completed'), findsOneWidget);
-    expect(find.text('2 min done'), findsOneWidget);
-    expect(find.text('1 Start'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Study math • 2 min'), findsOneWidget);
+    expect(find.text('Your first start today'), findsOneWidget);
 
     final session = storage.getSessions().single;
     expect(session.durationSeconds, 120);
@@ -26,17 +24,15 @@ void main() {
 
   testWidgets('home and history update without a restart', (tester) async {
     await launchApp(tester);
-    expect(find.text('0 starts recorded'), findsOneWidget);
-
     await startTimer(tester);
     await runTimer(tester, 120);
     await settle(tester);
     await tapText(tester, 'I\'M DONE FOR NOW');
 
-    expect(find.text('1 start recorded'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.history_rounded));
-    await settle(tester);
+    expect(find.text('Recent:'), findsOneWidget);
+    await openStats(tester);
     expect(find.text('Study math'), findsOneWidget);
+    expect(find.text('Just now • 2 min'), findsOneWidget);
   });
 
   testWidgets('finishing early reports the time actually spent', (tester) async {
@@ -47,9 +43,7 @@ void main() {
 
     final seconds = storage.getSessions().single.durationSeconds;
     expect(seconds, inInclusiveRange(5, 6));
-    expect(find.text('Study math • 00:0$seconds completed'), findsOneWidget);
-    expect(find.text('First step done'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'(min|sec) done$')), findsNothing);
+    expect(find.text('Study math • $seconds sec'), findsOneWidget);
   });
 
   testWidgets('paused time is not counted', (tester) async {
@@ -83,7 +77,7 @@ void main() {
       final session = storage.getSessions().single;
       expect(session.durationSeconds, 120 + seconds);
       expect(session.continued, isTrue);
-      expect(find.text('1 Start'), findsOneWidget);
+      expect(find.text('Your first start today'), findsOneWidget);
     });
   }
 
@@ -125,7 +119,6 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Study math');
       await tapText(tester, 'JUST START');
 
-      expect(find.text(clock), findsOneWidget);
       expect(find.text('Just $minutes min. You can stop anytime.'), findsOneWidget);
       await tapText(tester, 'START $minutes MIN');
       expect(find.text(clock), findsOneWidget);

@@ -29,7 +29,7 @@ void main() {
   testWidgets('new users see examples', (tester) async {
     await launchApp(tester);
     expect(find.text('Try:'), findsOneWidget);
-    expect(chips(tester), ['Study', 'Write', 'Clean', 'Code']);
+    expect(chips(tester), ['Study', 'Write', 'Clean', 'Go out']);
   });
 
   testWidgets('recent tasks are listed once each, newest first, five at most', (tester) async {
@@ -50,7 +50,7 @@ void main() {
     expect(chips(tester), ['Study math']);
   });
 
-  testWidgets('a recent task starts again with the chosen time', (tester) async {
+  testWidgets('a recent task without a known step shows one first', (tester) async {
     final storage = await launchApp(tester, saved: sessionsFor(['Gym', 'Call mom']));
     await tapText(tester, '5 min');
     await tapText(tester, 'Call mom');
@@ -61,10 +61,21 @@ void main() {
     expect(storage.getSessions().first.taskName, 'Call mom');
   });
 
+  testWidgets('a recent task with a known step starts in one tap', (tester) async {
+    await launchApp(tester, saved: {
+      ...sessionsFor(['Gym', 'Call mom']),
+      'momentum_steps_v1': '{"call mom":"Find her number."}',
+    });
+    await tapText(tester, '5 min');
+    await tapText(tester, 'Call mom');
+    expect(find.text('TIME LEFT'), findsOneWidget);
+    expect(find.text('Find her number.'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^(05:00|04:59)$')), findsOneWidget);
+  });
+
   testWidgets('a past session starts again as a new start', (tester) async {
     final storage = await launchApp(tester, saved: sessionsFor(['Gym', 'Call mom']));
-    await tester.tap(find.byIcon(Icons.history_rounded));
-    await settle(tester);
+    await openStats(tester);
     await tapText(tester, 'Call mom');
     await tapText(tester, 'START 2 MIN');
     await runTimer(tester, 3);
@@ -73,6 +84,7 @@ void main() {
     expect(storage.getSessions(), hasLength(3));
     expect(storage.getSessions().first.taskName, 'Call mom');
     await tapText(tester, 'I\'M DONE FOR NOW');
-    expect(find.text('3 starts recorded'), findsOneWidget);
+    await openStats(tester);
+    expect(find.text('3'), findsOneWidget);
   });
 }

@@ -93,8 +93,8 @@ void main() {
     await launchApp(tester);
     await tester.enterText(find.byType(TextField), 'Study math');
     await tapText(tester, 'JUST START');
-    await tapText(tester, 'Make smaller');
-    await tapText(tester, 'Even smaller');
+    await tapText(tester, 'Smaller');
+    await tapText(tester, 'Smaller');
     await tapText(tester, 'START 2 MIN');
     await tapText(tester, _stuck);
     await tapText(tester, _tooBig);
@@ -105,9 +105,9 @@ void main() {
     await launchApp(tester);
     await tester.enterText(find.byType(TextField), 'Study math');
     await tapText(tester, 'JUST START');
-    await tapText(tester, 'Make smaller');
+    await tapText(tester, 'Smaller');
     for (var i = 0; i < 5; i++) {
-      await tapText(tester, 'Even smaller');
+      await tapText(tester, 'Smaller');
     }
     expect(find.text('Count slowly to three.'), findsOneWidget);
     expect(find.textContaining('as small as it gets'), findsOneWidget);
@@ -139,7 +139,7 @@ void main() {
       await startTimer(tester);
       await tapText(tester, _stuck);
       await tapText(tester, _tooBig);
-      expect(find.text('Finding a smaller step...'), findsOneWidget);
+      expect(find.text('Finding another step...'), findsOneWidget);
       expect(_paused, findsOneWidget);
     }
 

@@ -1,6 +1,5 @@
 package com.momentum.momentum
 
-import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -33,20 +32,11 @@ object TimerAlarm {
     fun schedule(context: Context, endsAt: Long, taskName: String) {
         alerted = false
         dismissNotification(context)
-        val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val intent = alarmIntent(context, taskName)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt, intent)
-        } else {
-            // May be a few minutes late, which is better than nothing.
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endsAt, intent)
-        }
+        DailyReminder.startedToday(context)
+        Alarms.set(context, endsAt, alarmIntent(context, taskName))
     }
 
-    fun cancel(context: Context) {
-        val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarms.cancel(alarmIntent(context, ""))
-    }
+    fun cancel(context: Context) = Alarms.cancel(context, alarmIntent(context, ""))
 
     fun dismissNotification(context: Context) = notifications(context).cancel(NOTIFICATION_ID)
 

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/providers/app_providers.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/timer_alerts.dart';
 import '../../../../core/storage/local_storage_service.dart';
@@ -45,13 +44,16 @@ class TimerScreen extends ConsumerStatefulWidget {
 }
 
 /// What the user picked in the "I'm stuck" sheet.
-enum _StuckChoice { tooBig, unsureWhere, overwhelmed, lowEnergy }
+enum _StuckChoice { tooBig, notThis, overwhelmed, lowEnergy }
 
 class _TimerScreenState extends ConsumerState<TimerScreen> {
   late String _currentAction;
   late final DateTime _startedAt;
   bool _isFinishing = false;
-  bool _isShrinking = false;
+  bool _isChangingStep = false;
+
+  /// Steps shown so far, latest last.
+  final List<String> _seenSteps = [];
   int _openPauses = 0;
   bool _resumeAfterPauses = false;
 
@@ -69,6 +71,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   void initState() {
     super.initState();
     _currentAction = widget.starterAction;
+    _seenSteps.add(_currentAction);
     _startedAt = widget.startedAt ?? clock.now();
     _endedWhileClosed = widget.endsAt?.isBefore(clock.now()) ?? false;
     _alerts = ref.read(timerAlertsProvider);
@@ -131,7 +134,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     if (!mounted) return;
     context.pushReplacement(
       AppRoutes.completion,
-      extra: {'sessionId': sessionId, 'reachedEnd': reachedEnd},
+      extra: {'sessionId': sessionId},
     );
   }
 
@@ -147,7 +150,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     final messenger = ScaffoldMessenger.of(context);
     context.go(AppRoutes.home);
     if (elapsed > 0) {
-      messenger.showSnackBar(SnackBar(content: Text(AppConstants.quitMessages.first)));
+      messenger.showSnackBar(const SnackBar(content: Text('That\'s okay. You started.')));
     }
   }
 
@@ -182,23 +185,32 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   Future<void> _handleStuck(_StuckChoice choice) async {
     switch (choice) {
       case _StuckChoice.tooBig:
-        setState(() => _isShrinking = true);
-        final smaller = await ref.read(starterGeneratorProvider).makeSmaller(
+        await _changeStep(ref.read(starterGeneratorProvider).makeSmaller(
               currentAction: _currentAction,
               rawTask: widget.taskName,
-            );
-        if (!mounted) return;
-        setState(() {
-          _isShrinking = false;
-          _currentAction = smaller.action;
-        });
-      case _StuckChoice.unsureWhere:
-        setState(() => _currentAction = 'Search the single term you need help with right now.');
+            ));
+      case _StuckChoice.notThis:
+        await _changeStep(ref.read(starterGeneratorProvider).another(
+              widget.taskName,
+              seen: _seenSteps,
+            ));
+        if (mounted) await _storage.setStep(widget.taskName, _currentAction);
       case _StuckChoice.overwhelmed:
         setState(() => _currentAction = 'Take 3 slow deep breaths right now.');
       case _StuckChoice.lowEnergy:
         await _leave('low_energy');
     }
+  }
+
+  Future<void> _changeStep(Future<StarterAction> next) async {
+    setState(() => _isChangingStep = true);
+    final step = await next;
+    if (!mounted) return;
+    setState(() {
+      _isChangingStep = false;
+      _currentAction = step.action;
+      _seenSteps.add(step.action);
+    });
   }
 
   Future<bool?> _showLeaveDialog() {
@@ -309,12 +321,12 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                     const SizedBox(height: 10),
                   ],
 
-              // Reason 2: Don't know where to start
+              // Reason 2: The step does not fit
               _buildFrictionOption(
-                icon: Icons.explore_off_rounded,
+                icon: Icons.refresh_rounded,
                 title: 'Don\'t know where to start',
-                subtitle: 'Start by looking up one thing',
-                onTap: () => Navigator.of(ctx).pop(_StuckChoice.unsureWhere),
+                subtitle: 'Get a different first step',
+                onTap: () => Navigator.of(ctx).pop(_StuckChoice.notThis),
               ),
 
               const SizedBox(height: 10),
@@ -504,7 +516,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    _isShrinking ? 'Finding a smaller step...' : _currentAction,
+                                    _isChangingStep ? 'Finding another step...' : _currentAction,
                                     style: AppTypography.headlineSmall(color: AppColors.textPrimary),
                                   ),
                                   const SizedBox(height: 4),
@@ -542,7 +554,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                           icon: Icons.bolt_rounded,
                           variant: MomentumButtonVariant.primary,
                           height: 54,
-                          onPressed: _isShrinking ? null : () => _whilePaused(_showStuckSheet, _handleStuck),
+                          onPressed: _isChangingStep ? null : () => _whilePaused(_showStuckSheet, _handleStuck),
                         ),
                       ),
                     ],

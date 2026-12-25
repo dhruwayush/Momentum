@@ -8,9 +8,6 @@ import 'app_spacing.dart';
 class AppTheme {
   AppTheme._();
 
-  // ─── Dark Theme (Default) ────────────────────────────
-  static ThemeData get darkTheme => dark;
-  static ThemeData get lightTheme => light;
   static ThemeData get dark => ThemeData(
         useMaterial3: true,
         fontFamily: AppTypography.fontFamily,
@@ -134,6 +131,13 @@ class AppTheme {
         ),
 
         // ─── Snackbar ─────────────────────────────────
+        // Used by the daily reminder.
+        timePickerTheme: TimePickerThemeData(
+          dayPeriodColor: WidgetStateColor.resolveWith((states) =>
+              states.contains(WidgetState.selected) ? AppColors.primary : Colors.transparent),
+          confirmButtonStyle: TextButton.styleFrom(foregroundColor: AppColors.primary),
+          cancelButtonStyle: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+        ),
         snackBarTheme: SnackBarThemeData(
           backgroundColor: AppColors.surfaceElevated,
           contentTextStyle: AppTypography.bodyMedium(
@@ -143,24 +147,6 @@ class AppTheme {
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
           behavior: SnackBarBehavior.floating,
-        ),
-      );
-
-  // ─── Light Theme (Future) ────────────────────────────
-  static ThemeData get light => ThemeData(
-        useMaterial3: true,
-        fontFamily: AppTypography.fontFamily,
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: AppColors.backgroundLight,
-        colorScheme: const ColorScheme.light(
-          primary: AppColors.primary,
-          onPrimary: Colors.white,
-          secondary: AppColors.secondary,
-          onSecondary: Colors.white,
-          surface: AppColors.surfaceLight,
-          onSurface: AppColors.textPrimaryLight,
-          error: AppColors.stuck,
-          onError: Colors.white,
         ),
       );
 }

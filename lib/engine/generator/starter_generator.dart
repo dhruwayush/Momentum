@@ -3,6 +3,7 @@ import '../../types/index.dart';
 import '../../core/utils/string_utils.dart';
 import '../classifier/task_classifier.dart';
 import '../rules/everyday_rules.dart';
+import '../rules/other_steps.dart';
 import '../rules/starter_rules.dart';
 import '../validator/starter_validator.dart';
 
@@ -13,9 +14,8 @@ import '../validator/starter_validator.dart';
 /// AI is pluggable — the generator works fully offline via local rules.
 class StarterGenerator {
   /// Optional AI generation function. Set externally when AI is available.
-  /// Takes (task, category) and returns a StarterAction.
-  Future<StarterAction?> Function(String task, TaskCategory category)?
-      aiGenerator;
+  /// Takes the task and the steps the user turned down.
+  Future<StarterAction?> Function(String task, List<String> turnedDown)? aiGenerator;
 
   /// Optional AI function that makes an action smaller.
   /// Takes (currentAction, task) and returns a StarterAction.
@@ -51,7 +51,7 @@ class StarterGenerator {
     // Step 4: Try AI if available
     if (aiGenerator != null) {
       try {
-        final aiResult = await aiGenerator!(rawTask, category);
+        final aiResult = await aiGenerator!(rawTask, const []);
         if (aiResult != null) {
           return StarterValidator.validate(aiResult);
         }
@@ -72,6 +72,44 @@ class StarterGenerator {
 
     // Step 7: Global fallback
     return StarterAction.fallback;
+  }
+
+  /// A different step, for when the user turns one down ("Not this").
+  ///
+  /// [seen] holds the steps shown so far, latest last. Once every step has been
+  /// shown, it starts again from the oldest one.
+  Future<StarterAction> another(String rawTask, {required List<String> seen}) async {
+    if (aiGenerator != null) {
+      try {
+        final aiResult = await aiGenerator!(rawTask, seen);
+        if (aiResult != null) {
+          final step = StarterValidator.validate(aiResult);
+          if (!seen.contains(step.action)) return step;
+        }
+      } catch (_) {
+        // Fall through to the built-in steps
+      }
+    }
+
+    final next = _optionsFor(rawTask)
+        .reduce((a, b) => seen.lastIndexOf(b) < seen.lastIndexOf(a) ? b : a);
+    return StarterAction(action: next, starterType: 'another_step', confidence: 0.7);
+  }
+
+  /// Every built-in step for a task, best first.
+  static List<String> _optionsFor(String rawTask) {
+    final category = TaskClassifier.classify(rawTask);
+    final matches = StarterRules.allMatches(rawTask, category);
+    final fitting = [
+      if (EverydayRules.findByFirstWord(rawTask) case final first?) first.action,
+      ...matches,
+      if (matches.isEmpty) ...EverydayRules.allMatches(rawTask, category),
+      if (category != TaskCategory.unknown) StarterRules.categoryFallbacks[category]!.action,
+    ];
+    return {
+      for (final step in fitting) ...[step, ...?OtherSteps.similar[step]],
+      ...OtherSteps.forAnything,
+    }.toList();
   }
 
   /// Generate an even smaller action (for "I'm stuck").

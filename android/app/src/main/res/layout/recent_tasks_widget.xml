@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:paddingBottom="8dp"
+        android:text="@string/reminder_title"
+        android:textColor="@color/widget_text"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:text="@string/widget_empty"
+        android:textColor="@color/widget_accent"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/widget_task_1"
+        style="@style/WidgetTask"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_task_2"
+        style="@style/WidgetTask"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/widget_task_3"
+        style="@style/WidgetTask"
+        android:visibility="gone" />
+</LinearLayout>

@@ -63,7 +63,8 @@ final starterGeneratorProvider = Provider<StarterGenerator>((ref) {
   }
 
   return StarterGenerator(
-    aiGenerator: (task, category) => attempt(() => gemini.generateStarter(task)),
+    aiGenerator: (task, turnedDown) =>
+        attempt(() => gemini.generateStarter(task, turnedDown: turnedDown)),
     aiShrinker: (action, task) => attempt(() => gemini.makeSmaller(action, task: task)),
   );
 });

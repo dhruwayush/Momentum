@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:momentum/core/services/daily_reminder.dart';
+import 'package:momentum/core/services/home_widget.dart';
 import 'package:momentum/core/services/timer_alerts.dart';
 import 'package:momentum/core/theme/app_typography.dart';
 
@@ -19,10 +21,12 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 
   // Answer like a platform without the Android code. Tests can override this.
   setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      TimerAlerts.channel,
-      (_) => throw MissingPluginException(),
-    );
+    for (final channel in [TimerAlerts.channel, DailyReminder.channel, HomeWidget.channel]) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (_) => throw MissingPluginException(),
+      );
+    }
   });
   await testMain();
 }

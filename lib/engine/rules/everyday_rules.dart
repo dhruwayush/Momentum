@@ -147,14 +147,20 @@ class EverydayRules {
   }
 
   static StarterAction? findMatch(String rawTask, TaskCategory category) {
+    final action = _matches(rawTask, category).firstOrNull;
+    return action == null ? null : _starter(action);
+  }
+
+  /// Every step that fits the task, best first.
+  static List<String> allMatches(String rawTask, TaskCategory category) =>
+      _matches(rawTask, category).toList();
+
+  static Iterable<String> _matches(String rawTask, TaskCategory category) sync* {
     final task = KeywordMatcher(rawTask);
     final isUnclear = category == TaskCategory.unknown || category == TaskCategory.personal;
     for (final (triggers, action) in [..._rules, if (isUnclear) ..._broadRules]) {
-      if (triggers.any((trigger) => trigger.split(' + ').every(task.contains))) {
-        return _starter(action);
-      }
+      if (triggers.any((trigger) => trigger.split(' + ').every(task.contains))) yield action;
     }
-    return null;
   }
 
   static StarterAction _starter(String action) => StarterAction(

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/providers/app_providers.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/services/daily_reminder.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -11,7 +13,9 @@ import '../../../../engine/ai/gemini_service.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../../shared/widgets/momentum_card.dart';
 import '../../../../shared/widgets/spread_row.dart';
+import '../../../history/presentation/widgets/history_list.dart';
 import '../providers/stats_provider.dart';
+import '../widgets/reminder_card.dart';
 
 class StatsScreen extends ConsumerStatefulWidget {
   const StatsScreen({super.key});
@@ -225,7 +229,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   const SizedBox(height: AppSpacing.md),
 
                   // Dual Highlights (Stitch)
-                  Row(
+                  IntrinsicHeight(
+                    child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
                         child: MomentumCard(
@@ -279,9 +285,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         ),
                       ),
                     ],
+                    ),
                   ),
 
-                  const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: AppSpacing.md),
+
+                  const HistoryList(),
+
+                  const SizedBox(height: AppSpacing.md),
+
+                  if (DailyReminder.isSupported) ...[
+                    const ReminderCard(),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
 
                   // Gemini AI Engine Setting
                   MomentumCard(
@@ -346,7 +362,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: AppSpacing.xxl),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextButton(
+                    onPressed: () => context.push(AppRoutes.onboarding),
+                    child: const Text(
+                      'How Momentum works',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
+
+                  const SizedBox(height: AppSpacing.xl),
                 ],
               ),
             ),
