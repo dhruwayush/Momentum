@@ -1,4 +1,5 @@
 import '../../types/index.dart';
+import '../classifier/keyword_matcher.dart';
 
 /// A single starter rule: keywords → action.
 class StarterRule {
@@ -158,7 +159,12 @@ class StarterRules {
         starterType: 'prepare_gear',
       ),
       StarterRule(
-        keywords: ['pushup', 'push up'],
+        keywords: ['pushup'],
+        action: 'Get into pushup position.',
+        starterType: 'micro_action',
+      ),
+      StarterRule(
+        keywords: ['push up'],
         action: 'Get into pushup position.',
         starterType: 'micro_action',
       ),
@@ -176,6 +182,16 @@ class StarterRules {
 
     // ─── Cleaning ──────────────────────────────────────
     TaskCategory.cleaning: [
+      StarterRule(
+        keywords: ['trash'],
+        action: 'Pick up the trash bag.',
+        starterType: 'prepare_gear',
+      ),
+      StarterRule(
+        keywords: ['garbage'],
+        action: 'Pick up the trash bag.',
+        starterType: 'prepare_gear',
+      ),
       StarterRule(
         keywords: ['clean', 'room'],
         action: 'Pick up five things from the floor.',
@@ -230,6 +246,16 @@ class StarterRules {
 
     // ─── Coding ────────────────────────────────────────
     TaskCategory.coding: [
+      StarterRule(
+        keywords: ['unit test'],
+        action: 'Open the test file.',
+        starterType: 'open_tool',
+      ),
+      StarterRule(
+        keywords: ['pull request'],
+        action: 'Open the pull request.',
+        starterType: 'open_tool',
+      ),
       StarterRule(
         keywords: ['code', 'learn'],
         action: 'Open your code editor.',
@@ -295,9 +321,34 @@ class StarterRules {
         starterType: 'open_document',
       ),
       StarterRule(
+        keywords: ['write', 'resume'],
+        action: 'Open your resume document.',
+        starterType: 'open_document',
+      ),
+      StarterRule(
+        keywords: ['write', 'cv'],
+        action: 'Open your resume document.',
+        starterType: 'open_document',
+      ),
+      StarterRule(
         keywords: ['write', 'email'],
         action: 'Open your email composer.',
         starterType: 'open_tool',
+      ),
+      StarterRule(
+        keywords: ['read'],
+        action: 'Open what you need to read.',
+        starterType: 'open_document',
+      ),
+      StarterRule(
+        keywords: ['report'],
+        action: 'Open the report document.',
+        starterType: 'open_document',
+      ),
+      StarterRule(
+        keywords: ['documentation'],
+        action: 'Open the document.',
+        starterType: 'open_document',
       ),
       StarterRule(
         keywords: ['blog'],
@@ -354,6 +405,11 @@ class StarterRules {
         starterType: 'open_tool',
       ),
       StarterRule(
+        keywords: ['text'],
+        action: 'Open the messaging app.',
+        starterType: 'open_tool',
+      ),
+      StarterRule(
         keywords: ['message'],
         action: 'Open the messaging app.',
         starterType: 'open_tool',
@@ -383,8 +439,18 @@ class StarterRules {
         starterType: 'open_tool',
       ),
       StarterRule(
+        keywords: ['pay'],
+        action: 'Open your banking app.',
+        starterType: 'open_tool',
+      ),
+      StarterRule(
         keywords: ['appointment'],
         action: 'Open your calendar.',
+        starterType: 'open_tool',
+      ),
+      StarterRule(
+        keywords: ['application'],
+        action: 'Open the application page.',
         starterType: 'open_tool',
       ),
       StarterRule(
@@ -406,6 +472,16 @@ class StarterRules {
 
     // ─── Creative ──────────────────────────────────────
     TaskCategory.creative: [
+      StarterRule(
+        keywords: ['guitar'],
+        action: 'Pick up your guitar.',
+        starterType: 'prepare_gear',
+      ),
+      StarterRule(
+        keywords: ['piano'],
+        action: 'Sit down at your piano.',
+        starterType: 'prepare_gear',
+      ),
       StarterRule(
         keywords: ['design'],
         action: 'Open your design tool.',
@@ -461,12 +537,27 @@ class StarterRules {
         starterType: 'open_material',
       ),
       StarterRule(
+        keywords: ['meal'],
+        action: 'Open the recipe.',
+        starterType: 'open_material',
+      ),
+      StarterRule(
         keywords: ['read'],
         action: 'Pick up the book.',
         starterType: 'prepare_gear',
       ),
       StarterRule(
-        keywords: ['grocery', 'shop'],
+        keywords: ['grocery'],
+        action: 'Open your shopping list.',
+        starterType: 'open_material',
+      ),
+      StarterRule(
+        keywords: ['shop'],
+        action: 'Open your shopping list.',
+        starterType: 'open_material',
+      ),
+      StarterRule(
+        keywords: ['buy'],
         action: 'Open your shopping list.',
         starterType: 'open_material',
       ),
@@ -476,9 +567,19 @@ class StarterRules {
         starterType: 'prepare_gear',
       ),
       StarterRule(
-        keywords: ['resume', 'cv'],
+        keywords: ['resume'],
         action: 'Open your resume document.',
         starterType: 'open_document',
+      ),
+      StarterRule(
+        keywords: ['cv'],
+        action: 'Open your resume document.',
+        starterType: 'open_document',
+      ),
+      StarterRule(
+        keywords: ['interview'],
+        action: 'Open the job description.',
+        starterType: 'open_material',
       ),
       StarterRule(
         keywords: ['apply'],
@@ -535,12 +636,13 @@ class StarterRules {
   };
 
   /// Find a matching starter rule for the given task and category.
-  static StarterAction? findMatch(String normalizedTask, TaskCategory category) {
+  static StarterAction? findMatch(String rawTask, TaskCategory category) {
     final categoryRules = rules[category];
     if (categoryRules == null) return null;
 
+    final task = KeywordMatcher(rawTask);
     for (final rule in categoryRules) {
-      if (_ruleMatches(normalizedTask, rule)) {
+      if (rule.keywords.every(task.contains)) {
         return StarterAction(
           action: rule.action,
           starterType: rule.starterType,
@@ -551,13 +653,5 @@ class StarterRules {
     }
 
     return null;
-  }
-
-  /// Check if all keywords in a rule match the normalized task.
-  static bool _ruleMatches(String normalizedTask, StarterRule rule) {
-    return rule.keywords.every((keyword) {
-      final pattern = RegExp(r'\b' + RegExp.escape(keyword) + r'\b');
-      return pattern.hasMatch(normalizedTask);
-    });
   }
 }

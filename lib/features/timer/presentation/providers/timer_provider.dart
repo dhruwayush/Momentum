@@ -64,13 +64,18 @@ class TimerNotifier extends StateNotifier<TimerStateData> {
   }
 
   void togglePause() {
-    if (state.isRunning) {
-      _timer?.cancel();
-      state = state.copyWith(isRunning: false);
-    } else {
-      state = state.copyWith(isRunning: true);
-      _startTimer();
-    }
+    state.isRunning ? pause() : resume();
+  }
+
+  void pause() {
+    _timer?.cancel();
+    state = state.copyWith(isRunning: false);
+  }
+
+  void resume() {
+    if (state.isRunning || state.isFinished) return;
+    state = state.copyWith(isRunning: true);
+    _startTimer();
   }
 
   void addTime(int seconds) {

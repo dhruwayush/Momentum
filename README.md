@@ -44,7 +44,7 @@ Avoiding a task
 - **2-Minute Start Timer**
   Animated countdown ring with encouraging, low-pressure prompts (`120s` start, with `10 min` and `25 min` continuation options).
 - **"I'm Stuck" Cascade**
-  If even the starter feels too big, select what's blocking you (*Don't know where to start*, *It's too difficult*, *I'm overwhelmed*, *I'm distracted*, or *I don't feel like doing it*) and Momentum shrinks the action further (up to 5 levels deep).
+  If even the starter feels too big, select what's blocking you (*too difficult*, *don't know where to start*, *overwhelmed*, or *low energy*). *Too difficult* shrinks the action step by step (up to 5 levels), starting with a smaller version of the task itself.
 - **Session History & Starting Stats**
   Tracks total starts, time spent, starts per day, continuation rate, and active streak days locally using JSON persistence via `shared_preferences`.
 - **Onboarding**

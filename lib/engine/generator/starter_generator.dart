@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import '../../types/index.dart';
 import '../../core/utils/string_utils.dart';
 import '../classifier/task_classifier.dart';
@@ -15,7 +16,11 @@ class StarterGenerator {
   Future<StarterAction?> Function(String task, TaskCategory category)?
       aiGenerator;
 
-  StarterGenerator({this.aiGenerator});
+  /// Optional AI function that makes an action smaller.
+  /// Takes (currentAction, task) and returns a StarterAction.
+  Future<StarterAction?> Function(String currentAction, String task)? aiShrinker;
+
+  StarterGenerator({this.aiGenerator, this.aiShrinker});
 
   /// Generate a starter action for the given raw task input.
   ///
@@ -35,7 +40,7 @@ class StarterGenerator {
     final category = TaskClassifier.classify(rawTask);
 
     // Step 3: Try local rules first (instant, no API)
-    final localMatch = StarterRules.findMatch(normalized, category);
+    final localMatch = StarterRules.findMatch(rawTask, category);
     if (localMatch != null) {
       return StarterValidator.validate(localMatch);
     }
@@ -64,87 +69,75 @@ class StarterGenerator {
 
   /// Generate an even smaller action (for "I'm stuck").
   ///
-  /// Takes the current action and makes it even more minimal.
+  /// Uses AI if available, then falls back to local decomposition.
   Future<StarterAction> makeSmaller({
     required String currentAction,
     String rawTask = '',
-    String? stuckReason,
-    int cascadeDepth = 0,
   }) async {
-    // Try AI first for intelligent decomposition
-    if (aiGenerator != null) {
+    if (aiShrinker != null) {
       try {
-        final aiResult = await aiGenerator!(
-          'Make this action even smaller. Current: "$currentAction". '
-          'Stuck reason: ${stuckReason ?? "unknown"}. '
-          'Cascade depth: $cascadeDepth. '
-          'Original task: "$rawTask"',
-          TaskClassifier.classify(rawTask),
-        );
+        final aiResult = await aiShrinker!(currentAction, rawTask);
         if (aiResult != null) {
-          return StarterValidator.validate(aiResult);
+          final smaller = StarterValidator.validate(aiResult);
+          // Ignore replies that were too vague to use or that change nothing.
+          if (smaller.action != StarterAction.fallback.action &&
+              smaller.action != currentAction) {
+            return smaller;
+          }
         }
       } catch (_) {
         // Fall through to local decomposition
       }
     }
 
-    // Local decomposition strategy
-    return _localDecompose(currentAction, cascadeDepth);
+    return StarterAction(
+      action: _shrinkLocally(currentAction),
+      estimatedSeconds: 10,
+      starterType: 'micro_action',
+      confidence: 0.6,
+    );
   }
 
-  /// Simple local decomposition — progressively smaller actions.
-  StarterAction _localDecompose(String currentAction, int depth) {
-    final lower = currentAction.toLowerCase();
+  /// Whether [action] is the end of the local steps.
+  static bool isSmallest(String action) => action == _resetSteps.last;
 
-    // Progressive decomposition
-    if (depth == 0) {
-      // Level 1: If "open X", → "find X"
-      if (lower.startsWith('open')) {
-        return StarterAction(
-          action: currentAction
-              .replaceFirst(RegExp(r'^[Oo]pen'), 'Find')
-              .trim(),
-          starterType: 'decomposed',
-          confidence: 0.7,
-        );
-      }
-      // If "put on X", → "get X"
-      if (lower.startsWith('put on') || lower.startsWith('put your')) {
-        return StarterAction(
-          action: currentAction
-              .replaceFirst(RegExp(r'^[Pp]ut on'), 'Get')
-              .replaceFirst(RegExp(r'^[Pp]ut your'), 'Get your')
-              .trim(),
-          starterType: 'decomposed',
-          confidence: 0.7,
-        );
-      }
+  /// Used once an action cannot be cut down any further, smallest last.
+  static const _resetSteps = [
+    'Stand up from where you are.',
+    'Put your phone down for a moment.',
+    'Take one deep breath.',
+    'Count slowly to three.',
+  ];
+
+  /// Makes the action itself smaller while that is possible, so the next step is
+  /// still about the task, then moves on to [_resetSteps].
+  static String _shrinkLocally(String current) {
+    final step = _resetSteps.indexOf(current);
+    if (step >= 0) return _resetSteps[math.min(step + 1, _resetSteps.length - 1)];
+
+    // "Pick up one item and put it away." → "Pick up one item."
+    final and = current.indexOf(' and ');
+    if (and > 0) return '${current.substring(0, and)}.';
+
+    // "Pick up five things from the floor." → "Pick up one thing from the floor."
+    final several = RegExp(r'^Pick up (three|five) things\b');
+    if (several.hasMatch(current)) {
+      return current.replaceFirst(several, 'Pick up one thing');
     }
 
-    if (depth == 1) {
-      // Level 2: "Stand up."
-      return const StarterAction(
-        action: 'Stand up from where you are.',
-        starterType: 'micro_action',
-        confidence: 0.6,
-      );
-    }
+    // "Put one dish in the sink." → "Find one dish."
+    final moveOne = RegExp(r'^(?:Put|Remove) (one .+?) (?:in|from) ').firstMatch(current);
+    if (moveOne != null) return 'Find ${moveOne[1]}.';
 
-    if (depth == 2) {
-      // Level 3: "Put your phone down."
-      return const StarterAction(
-        action: 'Put your phone down for a moment.',
-        starterType: 'micro_action',
-        confidence: 0.5,
-      );
-    }
-
-    // Level 4+: absolute minimum
-    return const StarterAction(
-      action: 'Take one deep breath.',
-      starterType: 'micro_action',
-      confidence: 0.4,
+    // "Open your notes." → "Find your notes."
+    final prepare = RegExp(
+      r'^(Open|Put on|Pick up|Take out|Set up|Lay out|Pack|Wash|Get(?= the ))\b',
     );
+    if (prepare.hasMatch(current)) return current.replaceFirst(prepare, 'Find');
+
+    // Already standing, sitting or breathing, so skip the steps before that.
+    if (current.startsWith('Stand up') || current.startsWith('Sit')) return _resetSteps[1];
+    if (current.contains('breath')) return _resetSteps[2];
+    return _resetSteps.first;
   }
 }

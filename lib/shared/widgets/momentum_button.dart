@@ -52,7 +52,7 @@ class _MomentumButtonState extends State<MomentumButton>
   }
 
   Color _getBackgroundColor(ThemeData theme) {
-    if (widget.onPressed == null) return AppColors.surfaceLight.withOpacity(0.3);
+    if (widget.onPressed == null) return AppColors.surfaceContainerLow;
     switch (widget.variant) {
       case MomentumButtonVariant.primary:
         return AppColors.primary;
@@ -83,7 +83,7 @@ class _MomentumButtonState extends State<MomentumButton>
       return Border.all(
         color: widget.onPressed != null
             ? AppColors.primary.withOpacity(0.6)
-            : AppColors.surfaceLight,
+            : AppColors.border,
         width: 1.5,
       );
     }

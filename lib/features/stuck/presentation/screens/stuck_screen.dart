@@ -66,7 +66,6 @@ class StuckScreen extends ConsumerWidget {
                   final microAction = await generator.makeSmaller(
                     currentAction: currentAction,
                     rawTask: taskName,
-                    cascadeDepth: cascadeDepth + 1,
                   );
                   if (context.mounted) {
                     context.pushReplacement(

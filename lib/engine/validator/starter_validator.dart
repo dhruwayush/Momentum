@@ -33,17 +33,6 @@ class StarterValidator {
     ' after that ',
   ];
 
-  /// Words that indicate the action is too large.
-  static const _tooLargeIndicators = [
-    'complete',
-    'finish',
-    'do all',
-    'entire',
-    'whole',
-    'full',
-    'everything',
-  ];
-
   /// Validate and potentially fix a starter action.
   ///
   /// Returns the validated (possibly modified) starter, or null if unfixable.
@@ -61,8 +50,8 @@ class StarterValidator {
     // 3. Simplify too-large actions
     action = _simplifyLarge(action);
 
-    // 4. Ensure it ends with a period
-    if (!action.endsWith('.') && !action.endsWith('!')) {
+    // 4. Ensure it ends with punctuation
+    if (!RegExp(r'[.!?]$').hasMatch(action)) {
       action = '$action.';
     }
 
@@ -97,25 +86,13 @@ class StarterValidator {
   }
 
   /// Simplify actions that are too large.
-  /// e.g., "Study Chapter 4" → "Open Chapter 4"
+  /// e.g., "Finish the entire essay" → "Open the essay"
+  ///
+  /// Only the leading verb is replaced, so "Open the complete guide" is kept.
   static String _simplifyLarge(String action) {
-    final lower = action.toLowerCase();
-
-    for (final indicator in _tooLargeIndicators) {
-      if (lower.contains(indicator)) {
-        // Try to convert "Complete X" → "Open X"
-        return action
-            .replaceAll(RegExp(r'\b[Cc]omplete\b'), 'Open')
-            .replaceAll(RegExp(r'\b[Ff]inish\b'), 'Open')
-            .replaceAll(RegExp(r'\b[Dd]o all\b'), 'Start')
-            .replaceAll(RegExp(r'\b[Ss]tudy\b'), 'Open')
-            .replaceAll(RegExp(r'\bentire\b'), '')
-            .replaceAll(RegExp(r'\bwhole\b'), '')
-            .replaceAll(RegExp(r'\s+'), ' ')
-            .trim();
-      }
-    }
-
-    return action;
+    return action
+        .replaceFirst(RegExp(r'^(complete|finish|study)\b', caseSensitive: false), 'Open')
+        .replaceFirst(RegExp(r'^do all\b', caseSensitive: false), 'Start')
+        .replaceAll(RegExp(r'\b(entire|whole) ', caseSensitive: false), '');
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/app_providers.dart';
+import '../../../../engine/generator/starter_generator.dart';
 import '../../../../types/index.dart';
 
 class StarterState {
@@ -14,6 +16,11 @@ class StarterState {
     this.cascadeDepth = 0,
     this.error,
   });
+
+  /// False once there is no smaller step left to offer.
+  bool get canGoSmaller =>
+      cascadeDepth < AppConstants.maxStuckCascadeDepth &&
+      !StarterGenerator.isSmallest(currentAction?.action ?? '');
 
   StarterState copyWith({
     bool? isLoading,
@@ -44,12 +51,14 @@ class StarterNotifier extends StateNotifier<StarterState> {
     try {
       final generator = _ref.read(starterGeneratorProvider);
       final action = await generator.generate(task);
+      if (!mounted) return;
       state = state.copyWith(
         isLoading: false,
         currentAction: action,
         cascadeDepth: 0,
       );
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         isLoading: false,
         currentAction: StarterAction.fallback,
@@ -59,24 +68,24 @@ class StarterNotifier extends StateNotifier<StarterState> {
   }
 
   Future<void> makeSmaller() async {
-    if (state.currentAction == null) return;
+    if (state.isLoading || state.currentAction == null || !state.canGoSmaller) return;
     state = state.copyWith(isLoading: true);
 
     try {
       final generator = _ref.read(starterGeneratorProvider);
-      final nextDepth = state.cascadeDepth + 1;
       final smallerAction = await generator.makeSmaller(
         currentAction: state.currentAction!.action,
         rawTask: task,
-        cascadeDepth: nextDepth,
       );
+      if (!mounted) return;
 
       state = state.copyWith(
         isLoading: false,
         currentAction: smallerAction,
-        cascadeDepth: nextDepth,
+        cascadeDepth: state.cascadeDepth + 1,
       );
     } catch (_) {
+      if (!mounted) return;
       state = state.copyWith(isLoading: false);
     }
   }

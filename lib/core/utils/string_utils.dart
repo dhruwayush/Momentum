@@ -8,7 +8,11 @@ String normalizeTask(String input) {
   return input
       .trim()
       .toLowerCase()
-      .replaceAll(RegExp(r'[^\w\s]'), ' ') // Remove punctuation
+      .replaceAll(
+        // Keep letters and marks from every script, not only a-z.
+        RegExp(r'[^\p{L}\p{M}\p{N}_\s]', unicode: true),
+        ' ',
+      )
       .replaceAll(RegExp(r'\s+'), ' ')       // Collapse spaces
       .trim();
 }

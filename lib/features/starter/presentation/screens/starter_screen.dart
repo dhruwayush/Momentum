@@ -254,14 +254,16 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                           icon: Icons.compress_rounded,
                           variant: MomentumButtonVariant.outline,
                           height: 50,
-                          onPressed: () {
-                            ref.read(starterProvider(widget.task).notifier).makeSmaller();
-                          },
+                          onPressed: state.canGoSmaller
+                              ? () => ref.read(starterProvider(widget.task).notifier).makeSmaller()
+                              : null,
                         ),
                         const SizedBox(height: 6),
                         Center(
                           child: Text(
-                            'Break into a 5-second action if resistance is high',
+                            state.canGoSmaller
+                                ? 'Break into a 5-second action if resistance is high'
+                                : 'This is as small as it gets. You can do this one.',
                             style: AppTypography.bodySmall(color: AppColors.textDisabled),
                           ),
                         ),

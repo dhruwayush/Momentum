@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../storage/local_storage_service.dart';
 import '../../engine/ai/gemini_service.dart';
 import '../../engine/generator/starter_generator.dart';
+import '../../types/index.dart';
 
 /// Provider for LocalStorageService (initialized in main.dart)
 final localStorageServiceProvider = Provider<LocalStorageService>((ref) {
@@ -49,17 +50,20 @@ final starterGeneratorProvider = Provider<StarterGenerator>((ref) {
   final gemini = ref.watch(geminiServiceProvider);
   final lastError = ref.watch(geminiErrorProvider.notifier);
 
+  // The generator falls back to local rules; Stats shows what went wrong.
+  Future<StarterAction?> attempt(Future<StarterAction?> Function() request) async {
+    try {
+      final action = await request();
+      lastError.state = null;
+      return action;
+    } on GeminiException catch (e) {
+      lastError.state = e.message;
+      return null;
+    }
+  }
+
   return StarterGenerator(
-    aiGenerator: (task, category) async {
-      try {
-        final action = await gemini.generateStarter(task);
-        lastError.state = null;
-        return action;
-      } on GeminiException catch (e) {
-        // The generator falls back to local rules; Stats shows what went wrong.
-        lastError.state = e.message;
-        return null;
-      }
-    },
+    aiGenerator: (task, category) => attempt(() => gemini.generateStarter(task)),
+    aiShrinker: (action, task) => attempt(() => gemini.makeSmaller(action, task: task)),
   );
 });

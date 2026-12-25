@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/time_utils.dart';
+import '../../../../engine/generator/starter_generator.dart';
 import '../../../../shared/widgets/countdown_ring.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../history/presentation/providers/history_provider.dart';
@@ -32,10 +33,16 @@ class TimerScreen extends ConsumerStatefulWidget {
   ConsumerState<TimerScreen> createState() => _TimerScreenState();
 }
 
+/// What the user picked in the "I'm stuck" sheet.
+enum _StuckChoice { tooBig, unsureWhere, overwhelmed, lowEnergy }
+
 class _TimerScreenState extends ConsumerState<TimerScreen> {
   late String _currentAction;
   final DateTime _startedAt = DateTime.now();
   bool _isFinishing = false;
+  bool _isShrinking = false;
+  int _openPauses = 0;
+  bool _resumeAfterPauses = false;
 
   @override
   void initState() {
@@ -75,10 +82,75 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     if (mounted) context.go(AppRoutes.home);
   }
 
-  void _showStuckSheet(BuildContext context, TimerNotifier timerNotifier) {
-    timerNotifier.togglePause();
+  /// Pauses while [open] is showing, then puts the timer back as it was,
+  /// however the user closed it. [onResult] runs before the timer resumes.
+  ///
+  /// These can overlap (leaving while a smaller step loads), so the timer only
+  /// resumes when the last one is done.
+  Future<void> _whilePaused<T>(
+    Future<T?> Function() open,
+    Future<void> Function(T result) onResult,
+  ) async {
+    final provider = timerProvider(widget.durationSeconds);
+    final notifier = ref.read(provider.notifier);
+    if (_openPauses++ == 0) _resumeAfterPauses = ref.read(provider).isRunning;
+    notifier.pause();
 
-    showModalBottomSheet(
+    final result = await open();
+    if (result != null && mounted) await onResult(result);
+    if (--_openPauses == 0 && _resumeAfterPauses && mounted && !_isFinishing) {
+      notifier.resume();
+    }
+  }
+
+  Future<void> _handleStuck(_StuckChoice choice) async {
+    switch (choice) {
+      case _StuckChoice.tooBig:
+        setState(() => _isShrinking = true);
+        final smaller = await ref.read(starterGeneratorProvider).makeSmaller(
+              currentAction: _currentAction,
+              rawTask: widget.taskName,
+            );
+        if (!mounted) return;
+        setState(() {
+          _isShrinking = false;
+          _currentAction = smaller.action;
+        });
+      case _StuckChoice.unsureWhere:
+        setState(() => _currentAction = 'Search the single term you need help with right now.');
+      case _StuckChoice.overwhelmed:
+        setState(() => _currentAction = 'Take 3 slow deep breaths right now.');
+      case _StuckChoice.lowEnergy:
+        await _leave();
+    }
+  }
+
+  Future<bool?> _showLeaveDialog() {
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceContainer,
+        title: Text('Pause session?', style: AppTypography.headlineMedium(color: AppColors.textPrimary)),
+        content: Text(
+          'Zero pressure. Even starting the timer created forward momentum.',
+          style: AppTypography.bodyMedium(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep Going', style: TextStyle(color: AppColors.primary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Leave', style: TextStyle(color: AppColors.textDisabled)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<_StuckChoice?> _showStuckSheet() {
+    return showModalBottomSheet<_StuckChoice>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
@@ -126,10 +198,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary),
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      timerNotifier.togglePause();
-                    },
+                    onPressed: () => Navigator.of(ctx).pop(),
                   ),
                 ],
               ),
@@ -146,40 +215,23 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
 
               const SizedBox(height: 18),
 
-              // Reason 1: It's too difficult / Too big
-              _buildFrictionOption(
-                icon: Icons.compress_rounded,
-                title: 'It\'s too difficult / too big',
-                subtitle: 'Break it into a 5-second micro physical action',
-                onTap: () async {
-                  Navigator.of(ctx).pop();
-                  final generator = ref.read(starterGeneratorProvider);
-                  final smaller = await generator.makeSmaller(
-                    currentAction: _currentAction,
-                    rawTask: widget.taskName,
-                    cascadeDepth: 1,
-                  );
-                  setState(() {
-                    _currentAction = smaller.action;
-                  });
-                  timerNotifier.togglePause();
-                },
-              ),
-
-              const SizedBox(height: 10),
+              // Reason 1: It's too difficult / Too big. Hidden once nothing smaller is left.
+              if (!StarterGenerator.isSmallest(_currentAction)) ...[
+                _buildFrictionOption(
+                  icon: Icons.compress_rounded,
+                  title: 'It\'s too difficult / too big',
+                  subtitle: 'Break it into a 5-second micro physical action',
+                  onTap: () => Navigator.of(ctx).pop(_StuckChoice.tooBig),
+                ),
+                const SizedBox(height: 10),
+              ],
 
               // Reason 2: Don't know where to start
               _buildFrictionOption(
                 icon: Icons.explore_off_rounded,
                 title: 'Don\'t know where to start',
                 subtitle: 'Just open Google or your notes and look at the first line',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  setState(() {
-                    _currentAction = 'Search the single term you need help with right now.';
-                  });
-                  timerNotifier.togglePause();
-                },
+                onTap: () => Navigator.of(ctx).pop(_StuckChoice.unsureWhere),
               ),
 
               const SizedBox(height: 10),
@@ -189,13 +241,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                 icon: Icons.air_rounded,
                 title: 'I\'m feeling overwhelmed',
                 subtitle: 'Take 3 slow deep breaths before doing anything else',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  setState(() {
-                    _currentAction = 'Take 3 slow deep breaths right now.';
-                  });
-                  timerNotifier.togglePause();
-                },
+                onTap: () => Navigator.of(ctx).pop(_StuckChoice.overwhelmed),
               ),
 
               const SizedBox(height: 10),
@@ -205,10 +251,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                 icon: Icons.battery_charging_full_rounded,
                 title: 'Just low energy right now',
                 subtitle: 'Give yourself permission to pause for 5 minutes with zero guilt',
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _leave();
-                },
+                onTap: () => Navigator.of(ctx).pop(_StuckChoice.lowEnergy),
               ),
             ],
           ),
@@ -286,36 +329,12 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
-          onPressed: () {
-            timerNotifier.togglePause();
-            showDialog(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                backgroundColor: AppColors.surfaceContainer,
-                title: Text('Pause session?', style: AppTypography.headlineMedium(color: AppColors.textPrimary)),
-                content: Text(
-                  'Zero pressure. Even starting the timer created forward momentum.',
-                  style: AppTypography.bodyMedium(color: AppColors.textSecondary),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      timerNotifier.togglePause();
-                    },
-                    child: const Text('Keep Going', style: TextStyle(color: AppColors.primary)),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(ctx).pop();
-                      _leave();
-                    },
-                    child: const Text('Leave', style: TextStyle(color: AppColors.textDisabled)),
-                  ),
-                ],
-              ),
-            );
-          },
+          onPressed: () => _whilePaused<bool>(
+            _showLeaveDialog,
+            (leave) async {
+              if (leave) await _leave();
+            },
+          ),
         ),
         title: Text('Focus Session', style: AppTypography.headlineSmall(color: AppColors.textPrimary)),
         centerTitle: true,
@@ -422,7 +441,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    _currentAction,
+                                    _isShrinking ? 'Finding a smaller step...' : _currentAction,
                                     style: AppTypography.headlineSmall(color: AppColors.textPrimary),
                                   ),
                                   const SizedBox(height: 4),
@@ -460,7 +479,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                           icon: Icons.bolt_rounded,
                           variant: MomentumButtonVariant.primary,
                           height: 54,
-                          onPressed: () => _showStuckSheet(context, timerNotifier),
+                          onPressed: _isShrinking ? null : () => _whilePaused(_showStuckSheet, _handleStuck),
                         ),
                       ),
                     ],

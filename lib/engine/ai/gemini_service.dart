@@ -67,12 +67,13 @@ User Task: "$task"
   }
 
   /// Make an action even smaller when the user is stuck.
-  Future<StarterAction?> makeSmaller(String currentAction) async {
+  Future<StarterAction?> makeSmaller(String currentAction, {String task = ''}) async {
     if (!isAvailable) return null;
 
     return _generateAction(
       prompt: '''
 The user is stuck and cannot do this action: "$currentAction".
+It is their first step towards this task: "$task".
 Decompose it into a ridiculously tiny, micro-physical action that takes literally 5-10 seconds.
 Examples:
 - "Open laptop" -> "Place hand on laptop lid"
