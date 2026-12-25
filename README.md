@@ -145,10 +145,3 @@ If no key is provided (or you're offline), Momentum automatically falls back to 
 flutter analyze
 flutter test
 ```
-
----
-
-## Suggested GitHub Repository Metadata
-
-- **Description**: `A behavioral anti-procrastination Flutter app — you don't need to finish, you only need to start.`
-- **Topics**: `flutter`, `dart`, `productivity`, `anti-procrastination`, `riverpod`, `go-router`, `gemini-ai`, `offline-first`
