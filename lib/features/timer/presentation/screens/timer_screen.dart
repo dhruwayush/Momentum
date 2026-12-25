@@ -1,0 +1,465 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/providers/app_providers.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/time_utils.dart';
+import '../../../../shared/widgets/countdown_ring.dart';
+import '../../../../shared/widgets/momentum_button.dart';
+import '../providers/timer_provider.dart';
+
+class TimerScreen extends ConsumerStatefulWidget {
+  final String starterAction;
+  final String taskName;
+  final int durationSeconds;
+
+  const TimerScreen({
+    super.key,
+    required this.starterAction,
+    required this.taskName,
+    this.durationSeconds = 120,
+  });
+
+  @override
+  ConsumerState<TimerScreen> createState() => _TimerScreenState();
+}
+
+class _TimerScreenState extends ConsumerState<TimerScreen> {
+  late String _currentAction;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentAction = widget.starterAction;
+  }
+
+  void _showStuckSheet(BuildContext context, TimerNotifier timerNotifier) {
+    timerNotifier.togglePause();
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainer,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(color: AppColors.border),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Sheet handle
+              Center(
+                child: Container(
+                  width: 48,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Title and compassionate header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.healing_rounded, size: 18, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        'COMPASSIONATE PIVOT',
+                        style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
+                          letterSpacing: 1.0,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary),
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      timerNotifier.togglePause();
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'What\'s blocking you?',
+                style: AppTypography.headlineLarge(color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Friction is natural. We calibrate down to make starting effortless.',
+                style: AppTypography.bodySmall(color: AppColors.textSecondary),
+              ),
+
+              const SizedBox(height: 18),
+
+              // Reason 1: It's too difficult / Too big
+              _buildFrictionOption(
+                icon: Icons.compress_rounded,
+                title: 'It\'s too difficult / too big',
+                subtitle: 'Break it into a 5-second micro physical action',
+                onTap: () async {
+                  Navigator.of(ctx).pop();
+                  final generator = ref.read(starterGeneratorProvider);
+                  final smaller = await generator.makeSmaller(
+                    currentAction: _currentAction,
+                    rawTask: widget.taskName,
+                    cascadeDepth: 1,
+                  );
+                  setState(() {
+                    _currentAction = smaller.action;
+                  });
+                  timerNotifier.togglePause();
+                },
+              ),
+
+              const SizedBox(height: 10),
+
+              // Reason 2: Don't know where to start
+              _buildFrictionOption(
+                icon: Icons.explore_off_rounded,
+                title: 'Don\'t know where to start',
+                subtitle: 'Just open Google or your notes and look at the first line',
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  setState(() {
+                    _currentAction = 'Search the single term you need help with right now.';
+                  });
+                  timerNotifier.togglePause();
+                },
+              ),
+
+              const SizedBox(height: 10),
+
+              // Reason 3: Overwhelmed / Mind scattered
+              _buildFrictionOption(
+                icon: Icons.air_rounded,
+                title: 'I\'m feeling overwhelmed',
+                subtitle: 'Take 3 slow deep breaths before doing anything else',
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  setState(() {
+                    _currentAction = 'Take 3 slow deep breaths right now.';
+                  });
+                  timerNotifier.togglePause();
+                },
+              ),
+
+              const SizedBox(height: 10),
+
+              // Reason 4: Low energy
+              _buildFrictionOption(
+                icon: Icons.battery_charging_full_rounded,
+                title: 'Just low energy right now',
+                subtitle: 'Give yourself permission to pause for 5 minutes with zero guilt',
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  context.go(AppRoutes.home);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildFrictionOption({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: AppColors.primary, size: 20),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTypography.headlineSmall(color: AppColors.textPrimary)
+                        .copyWith(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: AppTypography.bodySmall(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textDisabled),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final timerState = ref.watch(timerProvider(widget.durationSeconds));
+    final timerNotifier = ref.read(timerProvider(widget.durationSeconds).notifier);
+
+    // Auto navigate on timer completion
+    ref.listen(timerProvider(widget.durationSeconds), (previous, next) {
+      if (next.isFinished && !(previous?.isFinished ?? false)) {
+        context.pushReplacement(
+          AppRoutes.completion,
+          extra: {
+            'taskName': widget.taskName,
+            'durationSeconds': widget.durationSeconds,
+            'starterAction': _currentAction,
+          },
+        );
+      }
+    });
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+          onPressed: () {
+            timerNotifier.togglePause();
+            showDialog(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                backgroundColor: AppColors.surfaceContainer,
+                title: Text('Pause session?', style: AppTypography.headlineMedium(color: AppColors.textPrimary)),
+                content: Text(
+                  'Zero pressure. Even starting the timer created forward momentum.',
+                  style: AppTypography.bodyMedium(color: AppColors.textSecondary),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      timerNotifier.togglePause();
+                    },
+                    child: const Text('Keep Going', style: TextStyle(color: AppColors.primary)),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      context.go(AppRoutes.home);
+                    },
+                    child: const Text('Leave', style: TextStyle(color: AppColors.textDisabled)),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        title: Text('Focus Session', style: AppTypography.headlineSmall(color: AppColors.textPrimary)),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                children: [
+                  const SizedBox(height: 6),
+                  // Progress Pill
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: AppColors.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'MOMENTUM IN PROGRESS',
+                          style: AppTypography.labelMedium(color: AppColors.secondary).copyWith(
+                            letterSpacing: 1.0,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+                  Text(
+                    'You\'re doing it.',
+                    style: AppTypography.headlineLarge(color: AppColors.textPrimary).copyWith(fontSize: 26),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Zero pressure. Just these few quiet moments of gentle forward motion.',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodySmall(color: AppColors.textSecondary),
+                  ),
+
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // Circular Countdown Ring (Stitch)
+                  CountdownRing(
+                    size: 240,
+                    progress: timerState.progress,
+                    timeText: formatTimer(timerState.remainingSeconds),
+                    subtitle: timerState.isRunning ? 'SPARK PHASE' : 'PAUSED',
+                    ringColor: AppColors.primary,
+                  ),
+
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // Active Anchor Card (Stitch)
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainer,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Container(
+                            width: 5,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.horizontal(left: Radius.circular(16)),
+                            ),
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.anchor_rounded, size: 16, color: AppColors.primary),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'ACTIVE ANCHOR',
+                                        style: AppTypography.labelMedium(color: AppColors.secondary)
+                                            .copyWith(letterSpacing: 1.0, fontSize: 11),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    _currentAction,
+                                    style: AppTypography.headlineSmall(color: AppColors.textPrimary),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'That is the only obligation right now. Nothing further.',
+                                    style: AppTypography.bodySmall(color: AppColors.textSecondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // Controls: Pause and I'm Stuck (Stitch)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MomentumButton(
+                          text: timerState.isRunning ? 'Pause' : 'Resume',
+                          icon: timerState.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                          variant: MomentumButtonVariant.outline,
+                          height: 54,
+                          onPressed: () => timerNotifier.togglePause(),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: MomentumButton(
+                          text: 'I\'m stuck',
+                          icon: Icons.bolt_rounded,
+                          variant: MomentumButtonVariant.primary,
+                          height: 54,
+                          onPressed: () => _showStuckSheet(context, timerNotifier),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: AppSpacing.md),
+
+                  // Quick Finish
+                  MomentumButton(
+                    text: 'Done! I Started',
+                    icon: Icons.check_circle_outline_rounded,
+                    variant: MomentumButtonVariant.ghost,
+                    onPressed: () {
+                      context.pushReplacement(
+                        AppRoutes.completion,
+                        extra: {
+                          'taskName': widget.taskName,
+                          'durationSeconds': widget.durationSeconds,
+                          'starterAction': _currentAction,
+                        },
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: AppSpacing.xxl),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
