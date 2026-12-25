@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import '../../../../core/providers/app_providers.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/timer_alerts.dart';
+import '../../../../core/storage/local_storage_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -12,6 +14,7 @@ import '../../../../core/utils/time_utils.dart';
 import '../../../../engine/generator/starter_generator.dart';
 import '../../../../shared/widgets/countdown_ring.dart';
 import '../../../../shared/widgets/momentum_button.dart';
+import '../../../../types/index.dart';
 import '../../../history/presentation/providers/history_provider.dart';
 import '../providers/timer_provider.dart';
 
@@ -23,12 +26,18 @@ class TimerScreen extends ConsumerStatefulWidget {
   /// Set when the user kept going, so the time is added to that session.
   final String? sessionId;
 
+  /// Set when carrying on with a timer that was running before the app closed.
+  final DateTime? startedAt;
+  final DateTime? endsAt;
+
   const TimerScreen({
     super.key,
     required this.starterAction,
     required this.taskName,
     this.durationSeconds = 120,
     this.sessionId,
+    this.startedAt,
+    this.endsAt,
   });
 
   @override
@@ -40,30 +49,64 @@ enum _StuckChoice { tooBig, unsureWhere, overwhelmed, lowEnergy }
 
 class _TimerScreenState extends ConsumerState<TimerScreen> {
   late String _currentAction;
-  final DateTime _startedAt = DateTime.now();
+  late final DateTime _startedAt;
   bool _isFinishing = false;
   bool _isShrinking = false;
   int _openPauses = 0;
   bool _resumeAfterPauses = false;
-  late final TimerAlerts _alerts = ref.read(timerAlertsProvider);
+
+  /// Whether the time ran out before the app was opened again.
+  late final bool _endedWhileClosed;
+  bool _isMarkedRunning = false;
+  late final _timerProvider = timerProvider(
+    (totalSeconds: widget.durationSeconds, endsAt: widget.endsAt),
+  );
+  late final TimerAlerts _alerts;
+  late final LocalStorageService _storage;
   late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _currentAction = widget.starterAction;
-    _alerts.keepScreenOn(true);
+    _startedAt = widget.startedAt ?? clock.now();
+    _endedWhileClosed = widget.endsAt?.isBefore(clock.now()) ?? false;
+    _alerts = ref.read(timerAlertsProvider);
+    _storage = ref.read(localStorageServiceProvider);
+    if (!_endedWhileClosed) _markRunning();
     // Catch up straight away after the phone was locked or the app was hidden.
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.read(timerProvider(widget.durationSeconds).notifier).sync(),
+      onResume: () => ref.read(_timerProvider.notifier).sync(),
     );
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
-    _alerts.keepScreenOn(false);
+    _markStopped();
     super.dispose();
+  }
+
+  /// Sets the alarm, and saves the timer in case Android closes the app.
+  void _markRunning() {
+    _isMarkedRunning = true;
+    final endsAt = ref.read(_timerProvider.notifier).endsAt;
+    _alerts.started(endsAt: endsAt, taskName: widget.taskName);
+    _storage.setActiveTimer(ActiveTimer(
+      taskName: widget.taskName,
+      starterAction: _currentAction,
+      startedAt: _startedAt,
+      endsAt: endsAt,
+      durationSeconds: widget.durationSeconds,
+      sessionId: widget.sessionId,
+    ));
+  }
+
+  void _markStopped() {
+    if (!_isMarkedRunning) return;
+    _isMarkedRunning = false;
+    _alerts.stopped();
+    _storage.setActiveTimer(null);
   }
 
   Future<String> _recordTime({String? exitReason}) {
@@ -72,7 +115,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
           taskName: widget.taskName,
           starterAction: _currentAction,
           startedAt: _startedAt,
-          elapsedSeconds: ref.read(timerProvider(widget.durationSeconds)).elapsedSeconds,
+          elapsedSeconds: ref.read(_timerProvider).elapsedSeconds,
           exitReason: exitReason,
         );
   }
@@ -81,9 +124,10 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   Future<void> _finish({required bool reachedEnd}) async {
     if (_isFinishing) return;
     _isFinishing = true;
-    if (reachedEnd) _alerts.finished();
+    if (reachedEnd && !_endedWhileClosed) _alerts.finished(taskName: widget.taskName);
 
     final sessionId = await _recordTime();
+    if (_endedWhileClosed) await _storage.setActiveTimer(null);
     if (!mounted) return;
     context.pushReplacement(
       AppRoutes.completion,
@@ -97,7 +141,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     if (_isFinishing) return;
     _isFinishing = true;
 
-    final elapsed = ref.read(timerProvider(widget.durationSeconds)).elapsedSeconds;
+    final elapsed = ref.read(_timerProvider).elapsedSeconds;
     if (elapsed > 0) await _recordTime(exitReason: exitReason);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -122,9 +166,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     Future<T?> Function() open,
     Future<void> Function(T result) onResult,
   ) async {
-    final provider = timerProvider(widget.durationSeconds);
-    final notifier = ref.read(provider.notifier);
-    if (_openPauses++ == 0) _resumeAfterPauses = ref.read(provider).isRunning;
+    final notifier = ref.read(_timerProvider.notifier);
+    if (_openPauses++ == 0) _resumeAfterPauses = ref.read(_timerProvider).isRunning;
     notifier.pause();
     // The time may have run out just as this was tapped.
     if (_isFinishing) return;
@@ -163,9 +206,9 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surfaceContainer,
-        title: Text('Pause session?', style: AppTypography.headlineMedium(color: AppColors.textPrimary)),
+        title: Text('Stop here?', style: AppTypography.headlineMedium(color: AppColors.textPrimary)),
         content: Text(
-          'Zero pressure. Even starting the timer created forward momentum.',
+          'That\'s fine. You started, and that counts.',
           style: AppTypography.bodyMedium(color: AppColors.textSecondary),
         ),
         actions: [
@@ -226,7 +269,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                             const SizedBox(width: 8),
                             Flexible(
                               child: Text(
-                                'COMPASSIONATE PIVOT',
+                                'THAT\'S OKAY',
                                 style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
                                   letterSpacing: 1.0,
                                   fontWeight: FontWeight.w800,
@@ -249,7 +292,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Friction is natural. We calibrate down to make starting effortless.',
+                    'Getting stuck is normal. Pick one to make it easier.',
                     style: AppTypography.bodySmall(color: AppColors.textSecondary),
                   ),
 
@@ -259,8 +302,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                   if (!StarterGenerator.isSmallest(_currentAction)) ...[
                     _buildFrictionOption(
                       icon: Icons.compress_rounded,
-                      title: 'It\'s too difficult / too big',
-                      subtitle: 'Break it into a 5-second micro physical action',
+                      title: 'It feels too big',
+                      subtitle: 'Get a smaller step',
                       onTap: () => Navigator.of(ctx).pop(_StuckChoice.tooBig),
                     ),
                     const SizedBox(height: 10),
@@ -270,7 +313,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
               _buildFrictionOption(
                 icon: Icons.explore_off_rounded,
                 title: 'Don\'t know where to start',
-                subtitle: 'Just open Google or your notes and look at the first line',
+                subtitle: 'Start by looking up one thing',
                 onTap: () => Navigator.of(ctx).pop(_StuckChoice.unsureWhere),
               ),
 
@@ -280,7 +323,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
               _buildFrictionOption(
                 icon: Icons.air_rounded,
                 title: 'I\'m feeling overwhelmed',
-                subtitle: 'Take 3 slow deep breaths before doing anything else',
+                subtitle: 'Take 3 slow breaths first',
                 onTap: () => Navigator.of(ctx).pop(_StuckChoice.overwhelmed),
               ),
 
@@ -289,8 +332,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
               // Reason 4: Low energy
               _buildFrictionOption(
                 icon: Icons.battery_charging_full_rounded,
-                title: 'Just low energy right now',
-                subtitle: 'Give yourself permission to pause for 5 minutes with zero guilt',
+                title: 'I\'m too tired right now',
+                subtitle: 'Stop here. Your start still counts.',
                 onTap: () => Navigator.of(ctx).pop(_StuckChoice.lowEnergy),
               ),
             ],
@@ -354,15 +397,17 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final timerState = ref.watch(timerProvider(widget.durationSeconds));
-    final timerNotifier = ref.read(timerProvider(widget.durationSeconds).notifier);
+    final timerState = ref.watch(_timerProvider);
+    final timerNotifier = ref.read(_timerProvider.notifier);
 
     // Auto navigate on timer completion
-    ref.listen(timerProvider(widget.durationSeconds), (previous, next) {
+    ref.listen(_timerProvider, (previous, next) {
       if (next.isFinished && !(previous?.isFinished ?? false)) {
         _finish(reachedEnd: true);
       }
-      if (next.isRunning != previous?.isRunning) _alerts.keepScreenOn(next.isRunning);
+      if (next.isRunning != previous?.isRunning) {
+        next.isRunning ? _markRunning() : _markStopped();
+      }
     });
 
     return PopScope(
@@ -386,7 +431,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
           tooltip: 'Leave',
           onPressed: _confirmLeave,
         ),
-        title: Text('Focus Session', style: AppTypography.headlineSmall(color: AppColors.textPrimary)),
+        title: Text('Timer', style: AppTypography.headlineSmall(color: AppColors.textPrimary)),
         centerTitle: true,
       ),
       body: SafeArea(
@@ -398,47 +443,13 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
               child: Column(
                 children: [
                   const SizedBox(height: 6),
-                  // Progress Pill
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'MOMENTUM IN PROGRESS',
-                            style: AppTypography.labelMedium(color: AppColors.secondary).copyWith(
-                              letterSpacing: 1.0,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
                   Text(
                     'You\'re doing it.',
                     style: AppTypography.headlineLarge(color: AppColors.textPrimary).copyWith(fontSize: 26),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Zero pressure. Just these few quiet moments of gentle forward motion.',
+                    'No pressure. Just this one step.',
                     textAlign: TextAlign.center,
                     style: AppTypography.bodySmall(color: AppColors.textSecondary),
                   ),
@@ -450,7 +461,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                     size: 240,
                     progress: timerState.progress,
                     timeText: formatTimer(timerState.remainingSeconds),
-                    subtitle: timerState.isRunning ? 'SPARK PHASE' : 'PAUSED',
+                    subtitle: timerState.isRunning ? 'TIME LEFT' : 'PAUSED',
                     ringColor: AppColors.primary,
                   ),
 
@@ -485,7 +496,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                                       const Icon(Icons.anchor_rounded, size: 16, color: AppColors.primary),
                                       const SizedBox(width: 6),
                                       Text(
-                                        'ACTIVE ANCHOR',
+                                        'YOUR STEP',
                                         style: AppTypography.labelMedium(color: AppColors.secondary)
                                             .copyWith(letterSpacing: 1.0, fontSize: 11),
                                       ),
@@ -498,7 +509,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'That is the only obligation right now. Nothing further.',
+                                    'That is all you need to do right now.',
                                     style: AppTypography.bodySmall(color: AppColors.textSecondary),
                                   ),
                                 ],

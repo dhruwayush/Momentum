@@ -34,12 +34,28 @@ class AppRoutes {
 ///   Completion → Timer (keep going, same session)
 ///
 /// New users see the onboarding first. Anyone with saved sessions already knows
-/// the app, so they skip it.
+/// the app, so they skip it. If Android closed the app during a timer, it opens
+/// on that timer again.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final storage = ref.read(localStorageServiceProvider);
+  final running = storage.getActiveTimer();
   final isNewUser = !storage.isOnboardingDone() && storage.getSessions().isEmpty;
   final router = GoRouter(
-    initialLocation: isNewUser ? AppRoutes.onboarding : AppRoutes.home,
+    initialLocation: running != null
+        ? AppRoutes.timer
+        : isNewUser
+            ? AppRoutes.onboarding
+            : AppRoutes.home,
+    initialExtra: running == null
+        ? null
+        : {
+            'starterAction': running.starterAction,
+            'taskName': running.taskName,
+            'durationSeconds': running.durationSeconds,
+            'sessionId': running.sessionId,
+            'startedAt': running.startedAt,
+            'endsAt': running.endsAt,
+          },
     routes: _routes,
   );
   ref.onDispose(router.dispose);
@@ -70,6 +86,8 @@ final List<RouteBase> _routes = [
         taskName: args['taskName'] as String? ?? '',
         durationSeconds: args['durationSeconds'] as int? ?? AppConstants.initialTimerSeconds,
         sessionId: args['sessionId'] as String?,
+        startedAt: args['startedAt'] as DateTime?,
+        endsAt: args['endsAt'] as DateTime?,
       );
     },
   ),

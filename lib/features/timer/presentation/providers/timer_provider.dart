@@ -39,19 +39,28 @@ class TimerNotifier extends StateNotifier<TimerStateData> {
   Timer? _timer;
   late DateTime _endsAt;
 
-  TimerNotifier(int initialDurationSeconds)
+  /// When the timer ends, if it keeps running.
+  DateTime get endsAt => _endsAt;
+
+  /// Pass [endsAt] to carry on with a timer that is already running.
+  TimerNotifier(int totalSeconds, {DateTime? endsAt})
       : super(TimerStateData(
-          totalSeconds: initialDurationSeconds,
-          remainingSeconds: initialDurationSeconds,
+          totalSeconds: totalSeconds,
+          remainingSeconds: endsAt == null
+              ? totalSeconds
+              : _secondsUntil(endsAt).clamp(0, totalSeconds).toInt(),
           isRunning: true,
           isFinished: false,
         )) {
-    _startTimer();
+    _startTimer(endsAt);
   }
 
-  void _startTimer() {
+  static int _secondsUntil(DateTime time) =>
+      (time.difference(clock.now()).inMilliseconds / 1000).ceil();
+
+  void _startTimer([DateTime? endsAt]) {
     _timer?.cancel();
-    _endsAt = clock.now().add(Duration(seconds: state.remainingSeconds));
+    _endsAt = endsAt ?? clock.now().add(Duration(seconds: state.remainingSeconds));
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => sync());
   }
 
@@ -61,7 +70,7 @@ class TimerNotifier extends StateNotifier<TimerStateData> {
   /// while the screen is locked.
   void sync() {
     if (!state.isRunning) return;
-    final left = (_endsAt.difference(clock.now()).inMilliseconds / 1000).ceil();
+    final left = _secondsUntil(_endsAt);
     if (left <= 0) {
       _timer?.cancel();
       state = state.copyWith(
@@ -87,18 +96,9 @@ class TimerNotifier extends StateNotifier<TimerStateData> {
 
   void resume() {
     if (state.isRunning || state.isFinished) return;
+    // First, so that listeners see the new end time.
+    _startTimer();
     state = state.copyWith(isRunning: true);
-    _startTimer();
-  }
-
-  void addTime(int seconds) {
-    state = state.copyWith(
-      totalSeconds: state.totalSeconds + seconds,
-      remainingSeconds: state.remainingSeconds + seconds,
-      isFinished: false,
-      isRunning: true,
-    );
-    _startTimer();
   }
 
   @override
@@ -108,6 +108,10 @@ class TimerNotifier extends StateNotifier<TimerStateData> {
   }
 }
 
-final timerProvider = StateNotifierProvider.family.autoDispose<TimerNotifier, TimerStateData, int>(
-  (ref, durationSeconds) => TimerNotifier(durationSeconds),
+/// Set `endsAt` to carry on with a timer that is already running.
+typedef TimerArgs = ({int totalSeconds, DateTime? endsAt});
+
+final timerProvider =
+    StateNotifierProvider.family.autoDispose<TimerNotifier, TimerStateData, TimerArgs>(
+  (ref, args) => TimerNotifier(args.totalSeconds, endsAt: args.endsAt),
 );

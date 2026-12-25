@@ -11,8 +11,8 @@ import 'package:momentum/app.dart';
 import 'helpers.dart';
 
 const _stuck = 'I\'m stuck';
-const _tooBig = 'It\'s too difficult / too big';
-final _running = find.text('SPARK PHASE');
+const _tooBig = 'It feels too big';
+final _running = find.text('TIME LEFT');
 final _paused = find.text('PAUSED');
 
 /// Taps the dimmed area above a sheet or dialog.
@@ -94,7 +94,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Study math');
     await tapText(tester, 'JUST START');
     await tapText(tester, 'Make smaller');
-    await tapText(tester, 'Even smaller micro-step');
+    await tapText(tester, 'Even smaller');
     await tapText(tester, 'START 2 MIN');
     await tapText(tester, _stuck);
     await tapText(tester, _tooBig);
@@ -107,7 +107,7 @@ void main() {
     await tapText(tester, 'JUST START');
     await tapText(tester, 'Make smaller');
     for (var i = 0; i < 5; i++) {
-      await tapText(tester, 'Even smaller micro-step');
+      await tapText(tester, 'Even smaller');
     }
     expect(find.text('Count slowly to three.'), findsOneWidget);
     expect(find.textContaining('as small as it gets'), findsOneWidget);

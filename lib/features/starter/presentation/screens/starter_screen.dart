@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/timer_alerts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -31,6 +32,24 @@ class StarterScreen extends ConsumerStatefulWidget {
 
 class _StarterScreenState extends ConsumerState<StarterScreen> {
   late int _selectedSeconds = widget.initialSeconds;
+  bool _isStarting = false;
+
+  /// Asks about notifications before the first timer, so no time is lost on it.
+  Future<void> _start(String action) async {
+    if (_isStarting) return;
+    _isStarting = true;
+    await ref.read(timerAlertsProvider).askToNotify();
+    _isStarting = false;
+    if (!mounted) return;
+    context.push(
+      AppRoutes.timer,
+      extra: {
+        'starterAction': action,
+        'taskName': widget.task,
+        'durationSeconds': _selectedSeconds,
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +65,7 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
           onPressed: () => context.pop(),
         ),
         title: Text(
-          'Focus Session',
+          'Get started',
           style: AppTypography.headlineSmall(color: AppColors.textPrimary),
         ),
         centerTitle: true,
@@ -60,7 +79,7 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                     CircularProgressIndicator(color: AppColors.primary),
                     SizedBox(height: 16),
                     Text(
-                      'Identifying the smallest physical first step...',
+                      'Finding a small first step...',
                       style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
                     ),
                   ],
@@ -74,51 +93,25 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Subtle Tracker & Context Tag (Stitch)
-                        SpreadRow(
+                        // Label
+                        Row(
                           children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    'YOUR FIRST STEP',
-                                    style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
-                                      letterSpacing: 1.5,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceContainer,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: AppColors.border),
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.bolt_rounded, size: 14, color: AppColors.primary),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      'Low Activation Mode',
-                                      style: AppTypography.labelMedium(color: AppColors.secondary),
-                                    ),
-                                  ),
-                                ],
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'YOUR FIRST STEP',
+                                style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
+                                  letterSpacing: 1.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ],
@@ -156,7 +149,7 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                                         border: Border.all(color: AppColors.border),
                                       ),
                                       child: Text(
-                                        '⚡ ~${state.currentAction?.estimatedSeconds ?? 20}s physical action • Instant start',
+                                        'Takes about ${state.currentAction?.estimatedSeconds ?? 20} seconds',
                                         style: AppTypography.labelMedium(color: AppColors.secondary)
                                             .copyWith(fontSize: 11),
                                       ),
@@ -216,7 +209,7 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                                 size: 210,
                                 progress: 1.0,
                                 timeText: formatTimer(_selectedSeconds),
-                                subtitle: 'READY TO IGNITE',
+                                subtitle: 'READY',
                                 ringColor: AppColors.primary,
                               ),
                               const SizedBox(height: AppSpacing.md),
@@ -227,7 +220,7 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                                 runSpacing: 8,
                                 children: [
                                   _buildDurationPill('1 min', 60),
-                                  _buildDurationPill('2 min (Optimal)', 120),
+                                  _buildDurationPill('2 min', 120),
                                   _buildDurationPill('5 min', 300),
                                   _buildDurationPill('10 min', 600),
                                 ],
@@ -243,24 +236,14 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                           text: 'START ${_selectedSeconds ~/ 60} MIN',
                           icon: Icons.play_arrow_rounded,
                           height: 58,
-                          onPressed: () {
-                            final action = state.currentAction?.action ?? widget.task;
-                            context.push(
-                              AppRoutes.timer,
-                              extra: {
-                                'starterAction': action,
-                                'taskName': widget.task,
-                                'durationSeconds': _selectedSeconds,
-                              },
-                            );
-                          },
+                          onPressed: () => _start(state.currentAction?.action ?? widget.task),
                         ),
 
                         const SizedBox(height: AppSpacing.sm),
 
                         // Secondary Low-Friction Micro Step Pivot (Stitch)
                         MomentumButton(
-                          text: state.cascadeDepth == 0 ? 'Make smaller' : 'Even smaller micro-step',
+                          text: state.cascadeDepth == 0 ? 'Make smaller' : 'Even smaller',
                           icon: Icons.compress_rounded,
                           variant: MomentumButtonVariant.outline,
                           height: 50,
@@ -272,7 +255,7 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                         Center(
                           child: Text(
                             state.canGoSmaller
-                                ? 'Break into a 5-second action if resistance is high'
+                                ? 'Still feels like too much? Shrink it.'
                                 : 'This is as small as it gets. You can do this one.',
                             style: AppTypography.bodySmall(color: AppColors.textSecondary),
                           ),
@@ -311,7 +294,7 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'Zero failure state. If you walk away when the clock finishes, you still won the friction battle today.',
+                                      'You can\'t fail at this. Even if you stop when the time is up, you did the hardest part: starting.',
                                       style: AppTypography.bodySmall(color: AppColors.textSecondary),
                                     ),
                                   ],

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:momentum/core/services/timer_alerts.dart';
 import 'package:momentum/core/theme/app_typography.dart';
 
 /// Loads the app's real font. Flutter's test font is about twice as wide, which
@@ -15,5 +16,13 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     }
   }
   await loader.load();
+
+  // Answer like a platform without the Android code. Tests can override this.
+  setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      TimerAlerts.channel,
+      (_) => throw MissingPluginException(),
+    );
+  });
   await testMain();
 }

@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/momentum_button.dart';
+import '../../../history/presentation/providers/history_provider.dart';
 import '../../../../shared/widgets/momentum_card.dart';
 import '../../../../shared/widgets/spread_row.dart';
 import '../../../stats/presentation/providers/stats_provider.dart';
@@ -45,24 +46,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _taskController.addListener(() => setState(() {}));
   }
 
+  void _openStarter(String task) {
+    context.push(
+      AppRoutes.starter,
+      extra: {
+        'task': task,
+        'durationSeconds': _selectedDurationMinutes * 60,
+      },
+    );
+  }
+
   void _onStart() {
     final text = _taskController.text.trim();
     if (text.isEmpty) {
       _focusNode.requestFocus();
       return;
     }
-    context.push(
-      AppRoutes.starter,
-      extra: {
-        'task': text,
-        'durationSeconds': _selectedDurationMinutes * 60,
-      },
-    );
+    _openStarter(text);
   }
 
   @override
   Widget build(BuildContext context) {
     final stats = ref.watch(statsProvider);
+    final recentTasks = ref.watch(recentTasksProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -126,44 +132,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                   const SizedBox(height: AppSpacing.xl),
 
-                  // Sanctuary Tag & Psychological Reassurance
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              'MOMENTUM SANCTUARY',
-                              style: AppTypography.labelMedium(color: AppColors.secondary).copyWith(
-                                letterSpacing: 1.2,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: AppSpacing.md),
-
                   // Hero Question
                   Text(
                     'What are you\navoiding?',
@@ -219,7 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     fontWeight: FontWeight.w600,
                                   ),
                                   decoration: InputDecoration(
-                                    hintText: 'Name what you are avoiding...',
+                                    hintText: 'e.g. Finish my report',
                                     hintStyle: AppTypography.bodyLarge(
                                       color: AppColors.textSecondary.withValues(alpha: 0.6),
                                     ),
@@ -278,7 +246,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   const Icon(Icons.schedule_rounded, size: 14, color: AppColors.primary),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'Commit:',
+                                    'Time:',
                                     style: AppTypography.bodySmall(color: AppColors.textSecondary),
                                   ),
                                 ],
@@ -318,37 +286,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                   const SizedBox(height: AppSpacing.md),
 
-                  // Presets Chips
+                  // Recent tasks, or examples until there are some
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
                         Text(
-                          'Presets: ',
+                          recentTasks.isEmpty ? 'Try:' : 'Recent:',
                           style: AppTypography.labelMedium(color: AppColors.textSecondary),
                         ),
-                        const SizedBox(width: 4),
-                        ..._quickPresets.map((preset) {
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ActionChip(
-                              avatar: Icon(preset['icon'] as IconData, size: 15, color: AppColors.primary),
-                              label: Text(preset['label'] as String),
-                              labelStyle: AppTypography.bodySmall(color: AppColors.textPrimary).copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                              backgroundColor: AppColors.surfaceContainer,
-                              side: const BorderSide(color: AppColors.border),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        const SizedBox(width: 8),
+                        if (recentTasks.isEmpty)
+                          for (final preset in _quickPresets)
+                            _buildChip(
+                              icon: preset['icon'] as IconData,
+                              label: preset['label'] as String,
                               onPressed: () {
-                                setState(() {
-                                  _taskController.text = preset['task'] as String;
-                                });
+                                _taskController.text = preset['task'] as String;
                                 _focusNode.unfocus();
                               },
+                            )
+                        else
+                          for (final task in recentTasks)
+                            _buildChip(
+                              icon: Icons.replay_rounded,
+                              label: task,
+                              tooltip: 'Start again: $task',
+                              onPressed: () => _openStarter(task),
                             ),
-                          );
-                        }),
                       ],
                     ),
                   ),
@@ -410,7 +375,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
-                                      '${stats.continuationRate.toStringAsFixed(0)}% flow rate',
+                                      '${stats.continuationRate.toStringAsFixed(0)}% kept going',
                                       style: AppTypography.labelMedium(color: AppColors.primary)
                                           .copyWith(fontSize: 11),
                                     ),
@@ -431,7 +396,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                   const SizedBox(height: AppSpacing.md),
 
-                  // Friction Dissolver Banner (Stitch)
+                  // Why it works (Stitch)
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -443,7 +408,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'FRICTION DISSOLVER',
+                          'WHY IT WORKS',
                           style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
                             letterSpacing: 1.0,
                             fontSize: 11,
@@ -451,12 +416,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Physics of the First Second',
+                          'The first two minutes are the hardest',
                           style: AppTypography.headlineSmall(color: AppColors.textPrimary),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Inertia fades after 120 seconds.',
+                          'Once you have started, carrying on is easier.',
                           style: AppTypography.bodySmall(color: AppColors.textSecondary),
                         ),
                       ],
@@ -469,6 +434,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+  Widget _buildChip({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+    String? tooltip,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ActionChip(
+        avatar: Icon(icon, size: 15, color: AppColors.primary),
+        label: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 180),
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        tooltip: tooltip,
+        labelStyle: AppTypography.bodySmall(color: AppColors.textPrimary).copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+        backgroundColor: AppColors.surfaceContainer,
+        side: const BorderSide(color: AppColors.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        onPressed: onPressed,
       ),
     );
   }

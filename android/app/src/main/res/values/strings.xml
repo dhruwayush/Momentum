@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="timer_channel">Timer finished</string>
+    <string name="timer_done_title">Time\'s up. You started!</string>
+    <string name="timer_done_text">Tap to stop here or keep going.</string>
+    <string name="timer_done_task">%1$s: tap to stop here or keep going.</string>
+</resources>

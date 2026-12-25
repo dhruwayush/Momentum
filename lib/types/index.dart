@@ -195,3 +195,42 @@ enum TimerState {
   paused,
   completed,
 }
+
+/// The timer that is running now, saved so it survives Android closing the app.
+class ActiveTimer {
+  final String taskName;
+  final String starterAction;
+  final DateTime startedAt;
+  final DateTime endsAt;
+  final int durationSeconds;
+
+  /// Set when the user kept going, so the time is added to that session.
+  final String? sessionId;
+
+  const ActiveTimer({
+    required this.taskName,
+    required this.starterAction,
+    required this.startedAt,
+    required this.endsAt,
+    required this.durationSeconds,
+    this.sessionId,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'taskName': taskName,
+        'starterAction': starterAction,
+        'startedAt': startedAt.toIso8601String(),
+        'endsAt': endsAt.toIso8601String(),
+        'durationSeconds': durationSeconds,
+        'sessionId': sessionId,
+      };
+
+  factory ActiveTimer.fromJson(Map<String, dynamic> json) => ActiveTimer(
+        taskName: json['taskName'] as String,
+        starterAction: json['starterAction'] as String,
+        startedAt: DateTime.parse(json['startedAt'] as String),
+        endsAt: DateTime.parse(json['endsAt'] as String),
+        durationSeconds: json['durationSeconds'] as int,
+        sessionId: json['sessionId'] as String?,
+      );
+}

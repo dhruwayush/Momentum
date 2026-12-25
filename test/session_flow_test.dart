@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
 
-const _keepGoing = 'KEEP GOING (+10:00)';
+const _keepGoing = 'KEEP GOING (10 MIN)';
 
 void main() {
   testWidgets('a full session is saved with its real duration', (tester) async {
@@ -15,9 +15,9 @@ void main() {
     await settle(tester);
 
     expect(find.text('Study math • 02:00 completed'), findsOneWidget);
-    expect(find.text('2 min Micro-Commitment Met'), findsOneWidget);
+    expect(find.text('2 min done'), findsOneWidget);
     expect(find.text('1 Start'), findsOneWidget);
-    expect(find.text('1 registered'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
 
     final session = storage.getSessions().single;
     expect(session.durationSeconds, 120);
@@ -48,8 +48,8 @@ void main() {
     final seconds = storage.getSessions().single.durationSeconds;
     expect(seconds, inInclusiveRange(5, 6));
     expect(find.text('Study math • 00:0$seconds completed'), findsOneWidget);
-    expect(find.text('First Step Taken'), findsOneWidget);
-    expect(find.textContaining('Micro-Commitment Met'), findsNothing);
+    expect(find.text('First step done'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'(min|sec) done$')), findsNothing);
   });
 
   testWidgets('paused time is not counted', (tester) async {
@@ -65,7 +65,7 @@ void main() {
 
   for (final (label, start, seconds) in [
     (_keepGoing, '10:00', 600),
-    ('GO DEEPER (+25:00)', '25:00', 1500),
+    ('KEEP GOING (25 MIN)', '25:00', 1500),
   ]) {
     testWidgets('"$label" runs a second timer in the same session', (tester) async {
       final storage = await launchApp(tester);

@@ -11,6 +11,16 @@ final historySessionsProvider = StateNotifierProvider<HistoryNotifier, List<Sess
   return HistoryNotifier(storage);
 });
 
+/// The last few different tasks, newest first.
+final recentTasksProvider = Provider<List<String>>((ref) {
+  final seen = <String>{};
+  return [
+    for (final session in ref.watch(historySessionsProvider))
+      if (session.taskName.trim().isNotEmpty && seen.add(session.taskName.trim().toLowerCase()))
+        session.taskName.trim(),
+  ].take(5).toList();
+});
+
 class HistoryNotifier extends StateNotifier<List<SessionRecord>> {
   final LocalStorageService _storage;
 

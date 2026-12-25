@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/time_utils.dart';
@@ -21,7 +22,7 @@ class HistoryScreen extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: const Text(
-          'Starts History',
+          'History',
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
         ),
         leading: IconButton(
@@ -60,7 +61,7 @@ class HistoryScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'Your history records every time you broke through resistance.',
+                        'Everything you start shows up here.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14,
@@ -79,6 +80,10 @@ class HistoryScreen extends ConsumerWidget {
                   final session = sessions[index];
                   return MomentumCard(
                     padding: const EdgeInsets.all(AppSpacing.md),
+                    onTap: () => context.push(
+                      AppRoutes.starter,
+                      extra: {'task': session.taskName},
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -105,7 +110,7 @@ class HistoryScreen extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                session.continued ? 'Continued' : 'Started',
+                                session.continued ? 'Kept going' : 'Started',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
@@ -128,13 +133,30 @@ class HistoryScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Step: ${session.starterAction}',
+                          'First step: ${session.starterAction}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.textSecondary,
                           ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Row(
+                          children: [
+                            Icon(Icons.replay_rounded, size: 16, color: AppColors.primary),
+                            SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'Start again',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

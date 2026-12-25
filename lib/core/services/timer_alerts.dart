@@ -3,37 +3,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final timerAlertsProvider = Provider<TimerAlerts>((ref) => const TimerAlerts());
 
-/// Screen, sound and vibration while a timer runs. Handled natively on Android
-/// (see MainActivity), with a simpler sound and tap elsewhere.
+/// Tells the user when the timer ends. On Android this also works while the
+/// phone is locked (see TimerAlarm.kt). Elsewhere it is a simple sound.
 class TimerAlerts {
   static const channel = MethodChannel('momentum/timer');
 
   const TimerAlerts();
 
-  /// Stops the screen locking by itself, so the end of the timer is noticed.
-  Future<void> keepScreenOn(bool on) async {
-    try {
-      await channel.invokeMethod<void>('keepScreenOn', on);
-    } on MissingPluginException {
-      // Not supported on this platform.
-    } on PlatformException {
-      // The timer still works if the screen turns off.
-    }
-  }
+  /// Asks to send notifications, the first time only. Completes once the user
+  /// has answered.
+  Future<void> askToNotify() => _call('askToNotify');
 
-  /// Plays the notification sound and vibrates.
-  Future<void> finished() async {
-    try {
-      await channel.invokeMethod<void>('finished');
-    } on MissingPluginException {
-      await _simpleAlert();
-    } on PlatformException {
-      await _simpleAlert();
-    }
-  }
+  /// Keeps the screen on and sets an alarm for [endsAt].
+  Future<void> started({required DateTime endsAt, required String taskName}) => _call(
+        'started',
+        {'endsAt': endsAt.millisecondsSinceEpoch, 'taskName': taskName},
+      );
 
-  Future<void> _simpleAlert() async {
+  /// Lets the screen turn off and cancels the alarm.
+  Future<void> stopped() => _call('stopped');
+
+  /// Plays a sound and vibrates, unless the alarm already did.
+  Future<void> finished({required String taskName}) async {
+    if (await _call('finished', {'taskName': taskName})) return;
     await HapticFeedback.heavyImpact();
     await SystemSound.play(SystemSoundType.alert);
+  }
+
+  /// Whether Android handled [method]. The timer still works if it did not.
+  Future<bool> _call(String method, [Map<String, Object>? arguments]) async {
+    try {
+      await channel.invokeMethod<void>(method, arguments);
+      return true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
   }
 }

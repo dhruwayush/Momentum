@@ -77,7 +77,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
-          'Starting Profile',
+          'Your stats',
           style: AppTypography.headlineSmall(color: AppColors.textPrimary),
         ),
         centerTitle: true,
@@ -97,37 +97,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 children: [
                   const SizedBox(height: 8),
 
-                  // Header Section (Stitch)
-                  Row(
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          'YOUR STARTING PROFILE',
-                          style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
-                            letterSpacing: 1.2,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
                   Text(
-                    'Momentum, not metrics.',
+                    'Every start counts.',
                     style: AppTypography.displayMedium(color: AppColors.textPrimary).copyWith(fontSize: 28),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Observed patterns over your recent micro-activations.',
+                    'What you have done so far.',
                     style: AppTypography.bodySmall(color: AppColors.textSecondary),
                   ),
 
@@ -174,7 +150,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                                           const SizedBox(width: 6),
                                           Flexible(
                                             child: Text(
-                                              'ignitions',
+                                              stats.totalStarts == 1 ? 'start' : 'starts',
                                               style: AppTypography.labelMedium(color: AppColors.primary)
                                                   .copyWith(fontWeight: FontWeight.w800),
                                             ),
@@ -182,7 +158,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                                         ],
                                       ),
                                       Text(
-                                        'Friction overcome total',
+                                        'Since you began',
                                         style: AppTypography.bodySmall(color: AppColors.textSecondary),
                                       ),
                                     ],
@@ -203,7 +179,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                                   const Icon(Icons.trending_up_rounded, size: 14, color: AppColors.primary),
                                   const SizedBox(width: 4),
                                   Text(
-                                    '${stats.activeStreakDays}d streak',
+                                    '${stats.activeStreakDays}-day streak',
                                     style: AppTypography.labelMedium(color: AppColors.secondary),
                                   ),
                                 ],
@@ -258,7 +234,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'MOMENTUM TIME',
+                                'TOTAL TIME',
                                 style: AppTypography.labelMedium(color: AppColors.secondary)
                                     .copyWith(fontSize: 10, letterSpacing: 0.8),
                               ),
@@ -284,7 +260,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'FLOW RATE',
+                                'KEPT GOING',
                                 style: AppTypography.labelMedium(color: AppColors.secondary)
                                     .copyWith(fontSize: 10, letterSpacing: 0.8),
                               ),
@@ -295,7 +271,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Started → Continued',
+                                'After the first timer',
                                 style: AppTypography.bodySmall(color: AppColors.textSecondary),
                               ),
                             ],
@@ -319,7 +295,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                             const SizedBox(width: 8),
                             Flexible(
                               child: Text(
-                                'Gemini AI Catalyst (Optional)',
+                                'AI suggestions (optional)',
                                 style: AppTypography.headlineSmall(color: AppColors.textPrimary),
                               ),
                             ),
@@ -327,7 +303,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Momentum runs 100+ offline rules without internet. Add your Gemini API key to unlock personalized micro-action decomposition.',
+                          'Momentum works offline with built-in suggestions. Add a Gemini API key to get steps written for your exact task. Your task is then sent to Google.',
                           style: AppTypography.bodySmall(color: AppColors.textSecondary),
                         ),
                         const SizedBox(height: 14),
@@ -359,7 +335,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                           const SizedBox(height: 10),
                           Text(
                             geminiError != null
-                                ? '$geminiError Using offline starters for now.'
+                                ? '$geminiError Using built-in suggestions for now.'
                                 : 'Key saved. Gemini is connected.',
                             style: AppTypography.bodySmall(
                               color: geminiError != null ? AppColors.stuck : AppColors.primary,

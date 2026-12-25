@@ -153,8 +153,8 @@ class CompletionScreen extends ConsumerWidget {
                               Flexible(
                                 child: Text(
                                   reachedEnd
-                                      ? '${formatDuration(session.durationSeconds)} Micro-Commitment Met'
-                                      : 'First Step Taken',
+                                      ? '${formatDuration(session.durationSeconds)} done'
+                                      : 'First step done',
                                   style: AppTypography.labelMedium(color: AppColors.primary)
                                       .copyWith(fontSize: 12, fontWeight: FontWeight.w700),
                                 ),
@@ -211,7 +211,7 @@ class CompletionScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'MOMENTUM SPARK',
+                                'THIS SESSION',
                                 style: AppTypography.labelMedium(color: AppColors.secondary)
                                     .copyWith(fontSize: 10, letterSpacing: 0.8),
                               ),
@@ -222,7 +222,7 @@ class CompletionScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Inertia dissolved',
+                                'You got going',
                                 style: AppTypography.bodySmall(color: AppColors.primary)
                                     .copyWith(fontWeight: FontWeight.w600),
                               ),
@@ -238,7 +238,7 @@ class CompletionScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'TOTAL RHYTHM',
+                                'ALL TIME',
                                 style: AppTypography.labelMedium(color: AppColors.secondary)
                                     .copyWith(fontSize: 10, letterSpacing: 0.8),
                               ),
@@ -249,7 +249,7 @@ class CompletionScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Zero pressure',
+                                'Every one counts',
                                 style: AppTypography.bodySmall(color: AppColors.textSecondary),
                               ),
                             ],
@@ -266,29 +266,23 @@ class CompletionScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        SpreadRow(
+                        Row(
                           children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.bolt_rounded, size: 18, color: AppColors.primary),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    'Session Micro-Stats',
-                                    style: AppTypography.headlineSmall(color: AppColors.textPrimary)
-                                        .copyWith(fontSize: 14),
-                                  ),
-                                ),
-                              ],
+                            const Icon(Icons.bolt_rounded, size: 18, color: AppColors.primary),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'Your session',
+                                style: AppTypography.headlineSmall(color: AppColors.textPrimary)
+                                    .copyWith(fontSize: 14),
+                              ),
                             ),
-                            Text('Real-time', style: AppTypography.bodySmall(color: AppColors.textSecondary)),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        _buildStatRow('First action taken', session.starterAction),
+                        _buildStatRow('First step', session.starterAction),
                         const SizedBox(height: 8),
-                        _buildStatRow('Starts today', '${stats.startsToday} registered'),
+                        _buildStatRow('Starts today', '${stats.startsToday}'),
                       ],
                     ),
                   ),
@@ -297,7 +291,7 @@ class CompletionScreen extends ConsumerWidget {
 
                   // Action Buttons (Stitch)
                   MomentumButton(
-                    text: 'KEEP GOING (+10:00)',
+                    text: 'KEEP GOING (10 MIN)',
                     icon: Icons.trending_up_rounded,
                     height: 58,
                     onPressed: () => _keepGoing(
@@ -311,7 +305,7 @@ class CompletionScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.sm),
 
                   MomentumButton(
-                    text: 'GO DEEPER (+25:00)',
+                    text: 'KEEP GOING (25 MIN)',
                     icon: Icons.rocket_launch_rounded,
                     variant: MomentumButtonVariant.outline,
                     height: 52,

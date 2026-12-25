@@ -42,9 +42,11 @@ Avoiding a task
 - **Optional Gemini AI Integration**
   Bring your own Google Gemini API key (`gemini-3.8-flash`) inside the Stats screen to generate tailored micro-actions and smarter "I'm stuck" decompositions. Saving a key checks it straight away, and any Gemini problem is shown under the key field. Stored locally on device via `shared_preferences`.
 - **2-Minute Start Timer**
-  Animated countdown ring with encouraging, low-pressure prompts (`120s` start, with `10 min` and `25 min` continuation options). It follows the clock, so it stays right while the phone is locked, keeps the screen on while it runs, and plays a sound and vibrates at the end. Leaving early still counts as a start.
+  Animated countdown ring with encouraging, low-pressure prompts (`120s` start, with `10 min` and `25 min` continuation options). It follows the clock, so it stays right while the phone is locked, keeps the screen on while it runs, and plays a sound and vibrates at the end. If the phone is locked or another app is open, a notification tells you instead. A running timer survives Android closing the app. Leaving early still counts as a start.
 - **"I'm Stuck" Cascade**
-  If even the starter feels too big, select what's blocking you (*too difficult*, *don't know where to start*, *overwhelmed*, or *low energy*). *Too difficult* shrinks the action step by step (up to 5 levels), starting with a smaller version of the task itself.
+  If even the starter feels too big, select what's blocking you (*it feels too big*, *don't know where to start*, *overwhelmed*, or *too tired*). *It feels too big* shrinks the action step by step (up to 5 levels), starting with a smaller version of the task itself.
+- **Start Again**
+  Recent tasks are on the home screen, and tapping any session in History starts that task again.
 - **Session History & Starting Stats**
   Tracks total starts, time spent, starts per day, continuation rate, and active streak days locally using JSON persistence via `shared_preferences`.
 - **Onboarding**
@@ -90,7 +92,7 @@ lib/
 │   ├── constants/        # App identity, timer durations, encouraging copy
 │   ├── providers/        # Riverpod app-level providers
 │   ├── router/           # GoRouter routes & navigation flow
-│   ├── services/         # TimerAlerts (screen on, sound, vibration)
+│   ├── services/         # TimerAlerts (screen on, sound, alarm; see TimerAlarm.kt)
 │   ├── storage/          # LocalStorageService (SharedPreferences JSON)
 │   ├── theme/            # Colors, typography, spacing, dark theme
 │   └── utils/            # String & time helpers
@@ -169,3 +171,5 @@ keyPassword=your-password
 ```
 
 Both files are ignored by git. Keep a backup: updates must be signed with the same key.
+
+Google Play asks why the app uses `USE_EXACT_ALARM`: it is a timer, and the notification has to arrive on time.

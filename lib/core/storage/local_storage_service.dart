@@ -6,6 +6,7 @@ import '../../types/index.dart';
 /// Local persistence service for Momentum using SharedPreferences JSON storage.
 class LocalStorageService {
   static const String _keyTasks = 'momentum_tasks_v1';
+  static const String _keyActiveTimer = 'momentum_active_timer_v1';
   static const String _keySessions = 'momentum_sessions_v1';
   static const String _keyApiKey = 'momentum_gemini_api_key';
   static const String _keyOnboardingDone = 'momentum_onboarding_done';
@@ -61,6 +62,27 @@ class LocalStorageService {
     sessions.insert(0, session);
     final jsonList = sessions.map((s) => jsonEncode(s.toJson())).toList();
     await _prefs.setStringList(_keySessions, jsonList);
+  }
+
+  // --- Running timer ---
+
+  ActiveTimer? getActiveTimer() {
+    final saved = _prefs.getString(_keyActiveTimer);
+    if (saved == null) return null;
+    try {
+      return ActiveTimer.fromJson(jsonDecode(saved) as Map<String, dynamic>);
+    } catch (e) {
+      debugPrint('Skipped a damaged running timer: $e');
+      return null;
+    }
+  }
+
+  Future<void> setActiveTimer(ActiveTimer? timer) async {
+    if (timer == null) {
+      await _prefs.remove(_keyActiveTimer);
+    } else {
+      await _prefs.setString(_keyActiveTimer, jsonEncode(timer.toJson()));
+    }
   }
 
   // --- Stats Calculations ---

@@ -69,7 +69,7 @@ class OnboardingScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Anti-procrastination through micro-action',
+          'Stop putting it off. Just start.',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 15,
@@ -85,20 +85,20 @@ class OnboardingScreen extends ConsumerWidget {
             children: [
               _RuleTile(
                 number: '1',
-                title: 'Starting > Planning',
-                description: 'We don’t ask for deadlines or categories. Just what you’re avoiding.',
+                title: 'No planning',
+                description: 'No deadlines or categories. Just say what you’re avoiding.',
               ),
               Divider(height: 24, color: AppColors.border),
               _RuleTile(
                 number: '2',
-                title: 'One Physical Step',
-                description: 'Not a to-do list. Just the single 20-second action you do right now.',
+                title: 'One small step',
+                description: 'Not a to-do list. Just one thing you can do in 20 seconds.',
               ),
               Divider(height: 24, color: AppColors.border),
               _RuleTile(
                 number: '3',
-                title: 'No Guilt. Ever.',
-                description: 'If you stop after 2 minutes, that’s a win. You proved you can begin.',
+                title: 'No guilt',
+                description: 'If you stop after 2 minutes, that’s a win. You started.',
               ),
             ],
           ),
