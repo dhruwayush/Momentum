@@ -33,7 +33,7 @@ void main() {
     await settle(tester);
     await tapText(tester, 'I\'M DONE FOR NOW');
 
-    expect(find.text('1 starts recorded'), findsOneWidget);
+    expect(find.text('1 start recorded'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.history_rounded));
     await settle(tester);
     expect(find.text('Study math'), findsOneWidget);

@@ -10,6 +10,7 @@ import '../../../../core/utils/time_utils.dart';
 import '../../../../shared/widgets/countdown_ring.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../../shared/widgets/momentum_card.dart';
+import '../../../../shared/widgets/spread_row.dart';
 import '../providers/starter_provider.dart';
 
 class StarterScreen extends ConsumerStatefulWidget {
@@ -74,10 +75,10 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // Subtle Tracker & Context Tag (Stitch)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        SpreadRow(
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
                                   width: 8,
@@ -88,11 +89,13 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
-                                  'YOUR FIRST STEP',
-                                  style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
-                                    letterSpacing: 1.5,
-                                    fontWeight: FontWeight.w800,
+                                Flexible(
+                                  child: Text(
+                                    'YOUR FIRST STEP',
+                                    style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
+                                      letterSpacing: 1.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -105,12 +108,15 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                                 border: Border.all(color: AppColors.border),
                               ),
                               child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Icon(Icons.bolt_rounded, size: 14, color: AppColors.primary),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    'Low Activation Mode',
-                                    style: AppTypography.labelMedium(color: AppColors.secondary),
+                                  Flexible(
+                                    child: Text(
+                                      'Low Activation Mode',
+                                      style: AppTypography.labelMedium(color: AppColors.secondary),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -141,17 +147,19 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.surfaceContainerLow,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(color: AppColors.border),
-                                    ),
-                                    child: Text(
-                                      '⚡ ~${state.currentAction?.estimatedSeconds ?? 20}s physical action • Instant start',
-                                      style: AppTypography.labelMedium(color: AppColors.secondary)
-                                          .copyWith(fontSize: 11),
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.surfaceContainerLow,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(color: AppColors.border),
+                                      ),
+                                      child: Text(
+                                        '⚡ ~${state.currentAction?.estimatedSeconds ?? 20}s physical action • Instant start',
+                                        style: AppTypography.labelMedium(color: AppColors.secondary)
+                                            .copyWith(fontSize: 11),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -171,23 +179,25 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                                 decoration: const BoxDecoration(
                                   border: Border(top: BorderSide(color: AppColors.border)),
                                 ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                child: SpreadRow(
                                   children: [
                                     Row(
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
                                         const Icon(Icons.check_circle_rounded, size: 15, color: AppColors.primary),
                                         const SizedBox(width: 6),
-                                        Text(
-                                          'Goal: Touching the material',
-                                          style: AppTypography.bodySmall(color: AppColors.textSecondary)
-                                              .copyWith(fontWeight: FontWeight.w600),
+                                        Flexible(
+                                          child: Text(
+                                            'Goal: just this one step',
+                                            style: AppTypography.bodySmall(color: AppColors.textSecondary)
+                                                .copyWith(fontWeight: FontWeight.w600),
+                                          ),
                                         ),
                                       ],
                                     ),
                                     Text(
                                       'No pressure to finish',
-                                      style: AppTypography.bodySmall(color: AppColors.textDisabled),
+                                      style: AppTypography.bodySmall(color: AppColors.textSecondary),
                                     ),
                                   ],
                                 ),
@@ -264,7 +274,7 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
                             state.canGoSmaller
                                 ? 'Break into a 5-second action if resistance is high'
                                 : 'This is as small as it gets. You can do this one.',
-                            style: AppTypography.bodySmall(color: AppColors.textDisabled),
+                            style: AppTypography.bodySmall(color: AppColors.textSecondary),
                           ),
                         ),
 
@@ -326,7 +336,7 @@ class _StarterScreenState extends ConsumerState<StarterScreen> {
     return GestureDetector(
       onTap: () => setState(() => _selectedSeconds = seconds),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.primary : AppColors.surfaceContainer,
           borderRadius: BorderRadius.circular(20),

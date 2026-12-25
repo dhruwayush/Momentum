@@ -1,0 +1,19 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:momentum/core/theme/app_typography.dart';
+
+/// Loads the app's real font. Flutter's test font is about twice as wide, which
+/// would report overflows that do not happen on a device.
+Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final loader = FontLoader(AppTypography.fontFamily);
+  for (final file in Directory('assets/fonts').listSync().whereType<File>()) {
+    if (file.path.endsWith('.ttf')) {
+      loader.addFont(file.readAsBytes().then((bytes) => ByteData.sublistView(bytes)));
+    }
+  }
+  await loader.load();
+  await testMain();
+}

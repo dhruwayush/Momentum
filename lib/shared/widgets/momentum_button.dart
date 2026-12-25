@@ -113,14 +113,17 @@ class _MomentumButtonState extends State<MomentumButton>
                 Icon(widget.icon, size: 20, color: textColor),
                 const SizedBox(width: AppSpacing.sm),
               ],
-              Text(
-                widget.text,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                ),
+              Flexible(
+                child: Text(
+                  widget.text,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                  ),
+                  ),
               ),
             ],
           );
@@ -143,7 +146,8 @@ class _MomentumButtonState extends State<MomentumButton>
             : null,
         onTapCancel: () => _controller.reverse(),
         child: Container(
-          height: widget.height,
+          // Grows if large text needs a second line.
+          constraints: BoxConstraints(minHeight: widget.height ?? 0),
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: BorderRadius.circular(16),
@@ -159,16 +163,20 @@ class _MomentumButtonState extends State<MomentumButton>
                   ]
                 : null,
           ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: content,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+          child: Center(heightFactor: 1, child: content),
         ),
       ),
     );
 
+    final button = Semantics(
+      button: true,
+      enabled: widget.onPressed != null && !widget.isLoading,
+      child: buttonWidget,
+    );
     if (widget.isFullWidth) {
-      return SizedBox(width: double.infinity, child: buttonWidget);
+      return SizedBox(width: double.infinity, child: button);
     }
-    return buttonWidget;
+    return button;
   }
 }

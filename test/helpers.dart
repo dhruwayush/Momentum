@@ -5,26 +5,32 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:momentum/app.dart';
 import 'package:momentum/core/providers/app_providers.dart';
-import 'package:momentum/core/router/app_router.dart';
 import 'package:momentum/core/storage/local_storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Starts the app on the home screen with empty storage.
-Future<LocalStorageService> launchApp(WidgetTester tester, {MockClient? client}) async {
+/// Starts the app with [saved] in storage, for someone who has already seen the
+/// onboarding unless [newUser] is set.
+Future<LocalStorageService> launchApp(
+  WidgetTester tester, {
+  MockClient? client,
+  bool newUser = false,
+  Map<String, Object> saved = const {},
   // Tall enough that every control is on screen.
-  tester.view.physicalSize = const Size(800, 1600);
+  Size size = const Size(800, 1600),
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  // Flutter's test font draws every letter as a full square, about twice as wide
-  // as a real font, which overflows layouts that are fine on a device. These
-  // tests cover behaviour; check layout in a real build.
-  tester.platformDispatcher.textScaleFactorTestValue = 0.5;
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({
+    if (!newUser) 'momentum_onboarding_done': true,
+    ...saved,
+  });
   final storage = await LocalStorageService.create();
-  appRouter.go(AppRoutes.home);
 
   await tester.pumpWidget(
     ProviderScope(
@@ -43,6 +49,8 @@ Future<LocalStorageService> launchApp(WidgetTester tester, {MockClient? client})
 
 /// Taps [text] and waits for navigation, without letting a timer run out.
 Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text));
+  await settle(tester);
   await tester.tap(find.text(text));
   await settle(tester);
 }
@@ -52,6 +60,12 @@ Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 9; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// Sends the system back button.
+Future<void> pressBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await settle(tester);
 }
 
 /// Lets [seconds] of timer time pass.

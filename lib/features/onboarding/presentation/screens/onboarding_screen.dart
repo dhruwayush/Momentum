@@ -16,97 +16,110 @@ class OnboardingScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-
-              // Logo & App Name
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.bolt_rounded,
-                    color: AppColors.primary,
-                    size: 48,
-                  ),
-                ),
+        // Fills the screen, and scrolls when the text does not fit.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 520, minHeight: constraints.maxHeight),
+                child: _buildContent(context, ref),
               ),
-
-              const SizedBox(height: AppSpacing.lg),
-
-              const Text(
-                'Momentum',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Anti-procrastination through micro-action',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-
-              const SizedBox(height: AppSpacing.xxl),
-
-              // 3 Core Rules
-              const MomentumCard(
-                child: Column(
-                  children: [
-                    _RuleTile(
-                      number: '1',
-                      title: 'Starting > Planning',
-                      description: 'We don’t ask for deadlines or categories. Just what you’re avoiding.',
-                    ),
-                    Divider(height: 24, color: AppColors.border),
-                    _RuleTile(
-                      number: '2',
-                      title: 'One Physical Step',
-                      description: 'Not a to-do list. Just the single 20-second action you do right now.',
-                    ),
-                    Divider(height: 24, color: AppColors.border),
-                    _RuleTile(
-                      number: '3',
-                      title: 'No Guilt. Ever.',
-                      description: 'If you stop after 2 minutes, that’s a win. You proved you can begin.',
-                    ),
-                  ],
-                ),
-              ),
-
-              const Spacer(flex: 2),
-
-              MomentumButton(
-                text: 'I’m Ready to Start',
-                icon: Icons.arrow_forward_rounded,
-                onPressed: () async {
-                  final storage = ref.read(localStorageServiceProvider);
-                  await storage.setOnboardingDone(true);
-                  if (context.mounted) {
-                    context.go(AppRoutes.home);
-                  }
-                },
-              ),
-
-              const SizedBox(height: AppSpacing.xl),
-            ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, WidgetRef ref) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpacing.lg),
+
+        // Logo & App Name
+        Center(
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withOpacity(0.15),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.bolt_rounded,
+              color: AppColors.primary,
+              size: 48,
+            ),
+          ),
+        ),
+
+        const SizedBox(height: AppSpacing.lg),
+
+        const Text(
+          'Momentum',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Anti-procrastination through micro-action',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 15,
+            color: AppColors.textSecondary,
+          ),
+        ),
+
+        const SizedBox(height: AppSpacing.xxl),
+
+        // 3 Core Rules
+        const MomentumCard(
+          child: Column(
+            children: [
+              _RuleTile(
+                number: '1',
+                title: 'Starting > Planning',
+                description: 'We don’t ask for deadlines or categories. Just what you’re avoiding.',
+              ),
+              Divider(height: 24, color: AppColors.border),
+              _RuleTile(
+                number: '2',
+                title: 'One Physical Step',
+                description: 'Not a to-do list. Just the single 20-second action you do right now.',
+              ),
+              Divider(height: 24, color: AppColors.border),
+              _RuleTile(
+                number: '3',
+                title: 'No Guilt. Ever.',
+                description: 'If you stop after 2 minutes, that’s a win. You proved you can begin.',
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: AppSpacing.xl),
+
+        MomentumButton(
+          text: 'I’m Ready to Start',
+          icon: Icons.arrow_forward_rounded,
+          onPressed: () async {
+            final storage = ref.read(localStorageServiceProvider);
+            await storage.setOnboardingDone(true);
+            if (context.mounted) {
+              context.go(AppRoutes.home);
+            }
+          },
+        ),
+
+        const SizedBox(height: AppSpacing.xl),
+      ],
     );
   }
 }

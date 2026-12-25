@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../../shared/widgets/momentum_card.dart';
+import '../../../../shared/widgets/spread_row.dart';
 import '../../../stats/presentation/providers/stats_provider.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -35,9 +38,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    // Shows or hides the clear button.
+    _taskController.addListener(() => setState(() {}));
+  }
+
   void _onStart() {
     final text = _taskController.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty) {
+      _focusNode.requestFocus();
+      return;
+    }
     context.push(
       AppRoutes.starter,
       extra: {
@@ -67,35 +80,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(7),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
+                      Flexible(
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.bolt_rounded,
+                                color: AppColors.primary,
+                                size: 22,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.spa_rounded,
-                              color: AppColors.primary,
-                              size: 22,
+                            const SizedBox(width: AppSpacing.sm),
+                            Flexible(
+                              child: Text(
+                                AppConstants.appName,
+                                style: AppTypography.headlineMedium(
+                                  color: AppColors.textPrimary,
+                                ).copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            'StartNow',
-                            style: AppTypography.headlineMedium(
-                              color: AppColors.textPrimary,
-                            ).copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       Row(
                         children: [
                           IconButton(
                             icon: const Icon(Icons.bar_chart_rounded, color: AppColors.textSecondary),
                             onPressed: () => context.push(AppRoutes.stats),
-                            tooltip: 'Profile',
+                            tooltip: 'Stats',
                           ),
                           IconButton(
                             icon: const Icon(Icons.history_rounded, color: AppColors.textSecondary),
@@ -130,12 +147,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            'MOMENTUM SANCTUARY',
-                            style: AppTypography.labelMedium(color: AppColors.secondary).copyWith(
-                              letterSpacing: 1.2,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 11,
+                          Flexible(
+                            child: Text(
+                              'MOMENTUM SANCTUARY',
+                              style: AppTypography.labelMedium(color: AppColors.secondary).copyWith(
+                                letterSpacing: 1.2,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11,
+                              ),
                             ),
                           ),
                         ],
@@ -200,7 +219,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     fontWeight: FontWeight.w600,
                                   ),
                                   decoration: InputDecoration(
-                                    hintText: 'Name the tiny step...',
+                                    hintText: 'Name what you are avoiding...',
                                     hintStyle: AppTypography.bodyLarge(
                                       color: AppColors.textSecondary.withValues(alpha: 0.6),
                                     ),
@@ -208,6 +227,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     isDense: true,
                                     contentPadding: EdgeInsets.zero,
                                   ),
+                                  textCapitalization: TextCapitalization.sentences,
+                                  textInputAction: TextInputAction.go,
+                                  inputFormatters: [
+                                    LengthLimitingTextInputFormatter(AppConstants.maxTaskLength),
+                                  ],
                                   onSubmitted: (_) => _onStart(),
                                 ),
                               ),
@@ -246,44 +270,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               top: BorderSide(color: AppColors.border),
                             ),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: SpreadRow(
                             children: [
-                              Flexible(
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.schedule_rounded, size: 14, color: AppColors.primary),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Commit:',
-                                      style: AppTypography.bodySmall(color: AppColors.textSecondary),
-                                    ),
-                                  ],
-                                ),
-                              ),
                               Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.schedule_rounded, size: 14, color: AppColors.primary),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Commit:',
+                                    style: AppTypography.bodySmall(color: AppColors.textSecondary),
+                                  ),
+                                ],
+                              ),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
                                 children: [2, 5, 10].map((mins) {
                                   final isSelected = _selectedDurationMinutes == mins;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(left: 6),
-                                    child: GestureDetector(
-                                      onTap: () => setState(() => _selectedDurationMinutes = mins),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: isSelected ? AppColors.primary : AppColors.surfaceContainer,
-                                          borderRadius: BorderRadius.circular(16),
-                                          border: Border.all(
-                                            color: isSelected ? AppColors.primary : AppColors.border,
-                                          ),
+                                  return GestureDetector(
+                                    onTap: () => setState(() => _selectedDurationMinutes = mins),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                                      decoration: BoxDecoration(
+                                        color: isSelected ? AppColors.primary : AppColors.surfaceContainer,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: isSelected ? AppColors.primary : AppColors.border,
                                         ),
-                                        child: Text(
-                                          '$mins min',
-                                          style: AppTypography.labelMedium(
-                                            color: isSelected ? AppColors.background : AppColors.textSecondary,
-                                          ).copyWith(fontWeight: FontWeight.w700),
-                                        ),
+                                      ),
+                                      child: Text(
+                                        '$mins min',
+                                        style: AppTypography.labelMedium(
+                                          color: isSelected ? AppColors.background : AppColors.textSecondary,
+                                        ).copyWith(fontWeight: FontWeight.w700),
                                       ),
                                     ),
                                   );
@@ -377,11 +397,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              SpreadRow(
                                 children: [
                                   Text(
-                                    '${stats.totalStarts} starts recorded',
+                                    '${stats.totalStarts} ${stats.totalStarts == 1 ? 'start' : 'starts'} recorded',
                                     style: AppTypography.headlineSmall(color: AppColors.textPrimary),
                                   ),
                                   Container(
@@ -420,35 +439,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.border),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'FRICTION DISSOLVER',
-                              style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
-                                letterSpacing: 1.0,
-                                fontSize: 11,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Physics of the First Second',
-                              style: AppTypography.headlineSmall(color: AppColors.textPrimary),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Inertia fades after 120 seconds.',
-                              style: AppTypography.bodySmall(color: AppColors.textSecondary),
-                            ),
-                          ],
+                        Text(
+                          'FRICTION DISSOLVER',
+                          style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
+                            letterSpacing: 1.0,
+                            fontSize: 11,
+                          ),
                         ),
-                        const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 14,
-                          color: AppColors.textDisabled,
+                        const SizedBox(height: 2),
+                        Text(
+                          'Physics of the First Second',
+                          style: AppTypography.headlineSmall(color: AppColors.textPrimary),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Inertia fades after 120 seconds.',
+                          style: AppTypography.bodySmall(color: AppColors.textSecondary),
                         ),
                       ],
                     ),

@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/time_utils.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../../shared/widgets/momentum_card.dart';
+import '../../../../shared/widgets/spread_row.dart';
 import '../../../../types/index.dart';
 import '../../../history/presentation/providers/history_provider.dart';
 import '../../../stats/presentation/providers/stats_provider.dart';
@@ -66,6 +67,22 @@ class CompletionScreen extends ConsumerWidget {
       );
     }
 
+    return PopScope(
+      // The system back button goes home instead of back to the starter.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(AppRoutes.home);
+      },
+      child: _buildScreen(context, ref, stats, session),
+    );
+  }
+
+  Widget _buildScreen(
+    BuildContext context,
+    WidgetRef ref,
+    MomentumStats stats,
+    SessionRecord session,
+  ) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -133,12 +150,14 @@ class CompletionScreen extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                reachedEnd
-                                    ? '${formatDuration(session.durationSeconds)} Micro-Commitment Met'
-                                    : 'First Step Taken',
-                                style: AppTypography.labelMedium(color: AppColors.primary)
-                                    .copyWith(fontSize: 12, fontWeight: FontWeight.w700),
+                              Flexible(
+                                child: Text(
+                                  reachedEnd
+                                      ? '${formatDuration(session.durationSeconds)} Micro-Commitment Met'
+                                      : 'First Step Taken',
+                                  style: AppTypography.labelMedium(color: AppColors.primary)
+                                      .copyWith(fontSize: 12, fontWeight: FontWeight.w700),
+                                ),
                               ),
                             ],
                           ),
@@ -148,12 +167,14 @@ class CompletionScreen extends ConsumerWidget {
                         // Title
                         Text(
                           'You started. 🔥',
+                          textAlign: TextAlign.center,
                           style: AppTypography.displayMedium(color: AppColors.textPrimary)
                               .copyWith(fontSize: 32, fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'The hardest part is already behind you.',
+                          textAlign: TextAlign.center,
                           style: AppTypography.bodyMedium(color: AppColors.textSecondary),
                         ),
 
@@ -169,6 +190,7 @@ class CompletionScreen extends ConsumerWidget {
                           ),
                           child: Text(
                             '${session.taskName} • ${formatTimer(session.durationSeconds)} completed',
+                            textAlign: TextAlign.center,
                             style: AppTypography.bodySmall(color: AppColors.textPrimary)
                                 .copyWith(fontWeight: FontWeight.w600),
                           ),
@@ -244,17 +266,19 @@ class CompletionScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        SpreadRow(
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(Icons.bolt_rounded, size: 18, color: AppColors.primary),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'Session Micro-Stats',
-                                  style: AppTypography.headlineSmall(color: AppColors.textPrimary)
-                                      .copyWith(fontSize: 14),
+                                Flexible(
+                                  child: Text(
+                                    'Session Micro-Stats',
+                                    style: AppTypography.headlineSmall(color: AppColors.textPrimary)
+                                        .copyWith(fontSize: 14),
+                                  ),
                                 ),
                               ],
                             ),
@@ -312,7 +336,7 @@ class CompletionScreen extends ConsumerWidget {
                   Center(
                     child: Text(
                       'That\'s okay. You started.',
-                      style: AppTypography.bodySmall(color: AppColors.textDisabled),
+                      style: AppTypography.bodySmall(color: AppColors.textSecondary),
                     ),
                   ),
 
@@ -323,7 +347,7 @@ class CompletionScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
+      );
   }
 
   Widget _buildStatRow(String label, String value) {
@@ -333,16 +357,13 @@ class CompletionScreen extends ConsumerWidget {
         color: AppColors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: SpreadRow(
         children: [
           Text(label, style: AppTypography.bodySmall(color: AppColors.textSecondary)),
-          Flexible(
-            child: Text(
-              value,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodySmall(color: AppColors.textPrimary).copyWith(fontWeight: FontWeight.w700),
-            ),
+          Text(
+            value,
+            style: AppTypography.bodySmall(color: AppColors.textPrimary)
+                .copyWith(fontWeight: FontWeight.w700),
           ),
         ],
       ),

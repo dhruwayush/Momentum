@@ -42,13 +42,13 @@ Avoiding a task
 - **Optional Gemini AI Integration**
   Bring your own Google Gemini API key (`gemini-3.8-flash`) inside the Stats screen to generate tailored micro-actions and smarter "I'm stuck" decompositions. Saving a key checks it straight away, and any Gemini problem is shown under the key field. Stored locally on device via `shared_preferences`.
 - **2-Minute Start Timer**
-  Animated countdown ring with encouraging, low-pressure prompts (`120s` start, with `10 min` and `25 min` continuation options).
+  Animated countdown ring with encouraging, low-pressure prompts (`120s` start, with `10 min` and `25 min` continuation options). It follows the clock, so it stays right while the phone is locked, keeps the screen on while it runs, and plays a sound and vibrates at the end. Leaving early still counts as a start.
 - **"I'm Stuck" Cascade**
   If even the starter feels too big, select what's blocking you (*too difficult*, *don't know where to start*, *overwhelmed*, or *low energy*). *Too difficult* shrinks the action step by step (up to 5 levels), starting with a smaller version of the task itself.
 - **Session History & Starting Stats**
   Tracks total starts, time spent, starts per day, continuation rate, and active streak days locally using JSON persistence via `shared_preferences`.
 - **Onboarding**
-  Quick intro flow to explain the 2-minute starting mindset.
+  A one-screen intro to the 2-minute starting mindset, shown the first time the app opens.
 - **Dark-First Aesthetic**
   Warm basalt backdrop (`#0C0A09` / `#161311`), ember spark activation accents (`#F97316`), and terra sage calming tones (`#4A7C59`).
 
@@ -76,8 +76,7 @@ Avoiding a task
 - **Navigation**: `go_router`
 - **Local Storage**: `shared_preferences` (JSON-encoded tasks & sessions)
 - **AI (Optional)**: Gemini REST API via `http` (`gemini-3.8-flash`)
-- **UI & Motion**: `google_fonts`, `flutter_animate`
-- **Utilities**: `intl`, `uuid`, `http`
+- **Font**: Hanken Grotesk, bundled in `assets/fonts` ([OFL licence](assets/fonts/OFL.txt))
 
 ---
 
@@ -91,6 +90,7 @@ lib/
 │   ├── constants/        # App identity, timer durations, encouraging copy
 │   ├── providers/        # Riverpod app-level providers
 │   ├── router/           # GoRouter routes & navigation flow
+│   ├── services/         # TimerAlerts (screen on, sound, vibration)
 │   ├── storage/          # LocalStorageService (SharedPreferences JSON)
 │   ├── theme/            # Colors, typography, spacing, dark theme
 │   └── utils/            # String & time helpers
@@ -109,7 +109,7 @@ lib/
 │   ├── stuck/
 │   ├── history/
 │   └── stats/            # Stats & Gemini API key settings
-├── shared/widgets/       # CountdownRing, MomentumButton, MomentumCard
+├── shared/widgets/       # CountdownRing, MomentumButton, MomentumCard, SpreadRow
 └── types/                # Data models & enums
 ```
 
@@ -145,3 +145,27 @@ If no key is provided (or you're offline), Momentum automatically falls back to 
 flutter analyze
 flutter test
 ```
+
+### Release Builds
+
+```bash
+flutter build apk --release        # APK to install directly
+flutter build appbundle --release  # bundle for Google Play
+```
+
+Without a release key these are signed with your debug key: fine for your own phone, but Google Play rejects them. To use your own key, create it once:
+
+```bash
+keytool -genkey -v -keystore android/upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+Then create `android/key.properties`:
+
+```properties
+storeFile=upload.jks
+storePassword=your-password
+keyAlias=upload
+keyPassword=your-password
+```
+
+Both files are ignored by git. Keep a backup: updates must be signed with the same key.

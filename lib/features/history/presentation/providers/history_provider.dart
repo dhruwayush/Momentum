@@ -32,13 +32,15 @@ class HistoryNotifier extends StateNotifier<List<SessionRecord>> {
   /// Saves a finished timer and returns the session's id.
   ///
   /// Pass [sessionId] when the user kept going, so the extra time is added to
-  /// that session instead of counting as another start.
+  /// that session instead of counting as another start. Pass [exitReason] when
+  /// they left before finishing: it still counts as a start.
   Future<String> recordTimer({
     String? sessionId,
     required String taskName,
     required String starterAction,
     required DateTime startedAt,
     required int elapsedSeconds,
+    String? exitReason,
   }) async {
     final now = DateTime.now();
     final existing = sessionId == null ? null : find(sessionId);
@@ -58,7 +60,8 @@ class HistoryNotifier extends StateNotifier<List<SessionRecord>> {
             endedAt: now,
             durationSeconds: elapsedSeconds,
             continued: false,
-            completed: true,
+            completed: exitReason == null,
+            exitReason: exitReason,
           ),
     );
     return id;

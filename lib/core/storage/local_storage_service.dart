@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../types/index.dart';
 
@@ -18,13 +19,24 @@ class LocalStorageService {
     return LocalStorageService(prefs);
   }
 
+  /// Reads every record it can, skipping damaged ones so that a single bad
+  /// entry cannot stop the app from opening.
+  List<T> _readAll<T>(String key, T Function(Map<String, dynamic>) fromJson) {
+    final records = <T>[];
+    for (final item in _prefs.getStringList(key) ?? const <String>[]) {
+      try {
+        records.add(fromJson(jsonDecode(item) as Map<String, dynamic>));
+      } catch (e) {
+        debugPrint('Skipped a damaged record in $key: $e');
+      }
+    }
+    return records;
+  }
+
   // --- Tasks ---
 
   List<TaskRecord> getTasks() {
-    final jsonList = _prefs.getStringList(_keyTasks) ?? [];
-    return jsonList
-        .map((item) => TaskRecord.fromJson(jsonDecode(item) as Map<String, dynamic>))
-        .toList()
+    return _readAll(_keyTasks, TaskRecord.fromJson)
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
@@ -39,10 +51,7 @@ class LocalStorageService {
   // --- Sessions ---
 
   List<SessionRecord> getSessions() {
-    final jsonList = _prefs.getStringList(_keySessions) ?? [];
-    return jsonList
-        .map((item) => SessionRecord.fromJson(jsonDecode(item) as Map<String, dynamic>))
-        .toList()
+    return _readAll(_keySessions, SessionRecord.fromJson)
       ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
   }
 
@@ -73,31 +82,23 @@ class LocalStorageService {
     final sessions = getSessions();
     if (sessions.isEmpty) return 0;
 
-    final today = DateTime.now();
-    final todayDay = DateTime(today.year, today.month, today.day);
+    final days = {
+      for (final s in sessions)
+        DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day),
+    };
 
-    final sessionDays = sessions
-        .map((s) => DateTime(s.startedAt.year, s.startedAt.month, s.startedAt.day))
-        .toSet()
-        .toList()
-      ..sort((a, b) => b.compareTo(a));
+    // Step by calendar day: subtracting 24 hours goes wrong when clocks change.
+    DateTime dayBefore(DateTime day) => DateTime(day.year, day.month, day.day - 1);
 
-    if (sessionDays.isEmpty) return 0;
+    final now = DateTime.now();
+    var day = DateTime(now.year, now.month, now.day);
+    // A streak is still alive if today has no start yet.
+    if (!days.contains(day)) day = dayBefore(day);
 
-    final latest = sessionDays.first;
-    final diffFromToday = todayDay.difference(latest).inDays;
-    if (diffFromToday > 1) return 0; // Streak broken
-
-    int streak = 0;
-    var checkDay = latest;
-
-    for (final day in sessionDays) {
-      if (checkDay.difference(day).inDays == 0) {
-        streak++;
-        checkDay = checkDay.subtract(const Duration(days: 1));
-      } else {
-        break;
-      }
+    var streak = 0;
+    while (days.contains(day)) {
+      streak++;
+      day = dayBefore(day);
     }
     return streak;
   }

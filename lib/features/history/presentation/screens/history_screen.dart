@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/time_utils.dart';
 import '../../../../shared/widgets/momentum_card.dart';
+import '../../../../shared/widgets/spread_row.dart';
 import '../providers/history_provider.dart';
 
 class HistoryScreen extends ConsumerWidget {
@@ -81,14 +82,15 @@ class HistoryScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        SpreadRow(
                           children: [
                             Text(
-                              timeAgo(session.startedAt),
+                              session.durationSeconds > 0
+                                  ? '${timeAgo(session.startedAt)} • ${formatDuration(session.durationSeconds)}'
+                                  : timeAgo(session.startedAt),
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: AppColors.textDisabled,
+                                color: AppColors.textSecondary,
                               ),
                             ),
                             Container(
@@ -99,7 +101,7 @@ class HistoryScreen extends ConsumerWidget {
                               decoration: BoxDecoration(
                                 color: session.continued
                                     ? AppColors.primary.withOpacity(0.15)
-                                    : AppColors.surfaceLight,
+                                    : AppColors.surfaceContainerHigh,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(

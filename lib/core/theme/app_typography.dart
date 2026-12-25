@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Momentum typography powered by Hanken Grotesk from the Stitch design system.
 class AppTypography {
   AppTypography._();
 
-  static String? get _fontFamily => GoogleFonts.hankenGrotesk().fontFamily;
+  /// Bundled in assets/fonts, so it also works offline.
+  static const String fontFamily = 'HankenGrotesk';
 
   // ─── Display & Timers ────────────────────────────────────
   /// Timer countdown (64px, 800 weight, -0.04em letter spacing)
   static TextStyle displayLarge({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 64,
         fontWeight: FontWeight.w800,
         letterSpacing: -2.0,
@@ -19,7 +19,7 @@ class AppTypography {
       );
 
   static TextStyle displayMedium({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 32,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
@@ -29,7 +29,7 @@ class AppTypography {
 
   // ─── Headlines ───────────────────────────────────────────
   static TextStyle headlineLarge({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 28,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
@@ -38,7 +38,7 @@ class AppTypography {
       );
 
   static TextStyle headlineMedium({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 20,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
@@ -47,7 +47,7 @@ class AppTypography {
       );
 
   static TextStyle headlineSmall({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 16,
         fontWeight: FontWeight.w600,
         letterSpacing: 0,
@@ -57,7 +57,7 @@ class AppTypography {
 
   // ─── Body ────────────────────────────────────────────────
   static TextStyle bodyLarge({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 17,
         fontWeight: FontWeight.w400,
         letterSpacing: -0.005,
@@ -66,7 +66,7 @@ class AppTypography {
       );
 
   static TextStyle bodyMedium({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 15,
         fontWeight: FontWeight.w400,
         letterSpacing: 0,
@@ -75,7 +75,7 @@ class AppTypography {
       );
 
   static TextStyle bodySmall({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 13,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.1,
@@ -85,7 +85,7 @@ class AppTypography {
 
   // ─── Labels ──────────────────────────────────────────────
   static TextStyle labelLarge({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 15,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.8,
@@ -94,7 +94,7 @@ class AppTypography {
       );
 
   static TextStyle labelMedium({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 12,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.5,
@@ -103,7 +103,7 @@ class AppTypography {
       );
 
   static TextStyle stat({Color? color}) => TextStyle(
-        fontFamily: _fontFamily,
+        fontFamily: fontFamily,
         fontSize: 36,
         fontWeight: FontWeight.w800,
         letterSpacing: -1.0,

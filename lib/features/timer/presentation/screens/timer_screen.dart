@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/providers/app_providers.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/timer_alerts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -43,20 +45,35 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   bool _isShrinking = false;
   int _openPauses = 0;
   bool _resumeAfterPauses = false;
+  late final TimerAlerts _alerts = ref.read(timerAlertsProvider);
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _currentAction = widget.starterAction;
+    _alerts.keepScreenOn(true);
+    // Catch up straight away after the phone was locked or the app was hidden.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(timerProvider(widget.durationSeconds).notifier).sync(),
+    );
   }
 
-  Future<String> _recordTime() {
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _alerts.keepScreenOn(false);
+    super.dispose();
+  }
+
+  Future<String> _recordTime({String? exitReason}) {
     return ref.read(historySessionsProvider.notifier).recordTimer(
           sessionId: widget.sessionId,
           taskName: widget.taskName,
           starterAction: _currentAction,
           startedAt: _startedAt,
           elapsedSeconds: ref.read(timerProvider(widget.durationSeconds)).elapsedSeconds,
+          exitReason: exitReason,
         );
   }
 
@@ -64,6 +81,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   Future<void> _finish({required bool reachedEnd}) async {
     if (_isFinishing) return;
     _isFinishing = true;
+    if (reachedEnd) _alerts.finished();
 
     final sessionId = await _recordTime();
     if (!mounted) return;
@@ -73,13 +91,26 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     );
   }
 
-  /// Goes home. If the user had kept going, the extra time so far still counts.
-  Future<void> _leave() async {
+  /// Goes home early. The time so far still counts, unless the timer had only
+  /// just opened.
+  Future<void> _leave(String exitReason) async {
     if (_isFinishing) return;
     _isFinishing = true;
 
-    if (widget.sessionId != null) await _recordTime();
-    if (mounted) context.go(AppRoutes.home);
+    final elapsed = ref.read(timerProvider(widget.durationSeconds)).elapsedSeconds;
+    if (elapsed > 0) await _recordTime(exitReason: exitReason);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    context.go(AppRoutes.home);
+    if (elapsed > 0) {
+      messenger.showSnackBar(SnackBar(content: Text(AppConstants.quitMessages.first)));
+    }
+  }
+
+  Future<void> _confirmLeave() {
+    return _whilePaused<bool>(_showLeaveDialog, (leave) async {
+      if (leave) await _leave('left_early');
+    });
   }
 
   /// Pauses while [open] is showing, then puts the timer back as it was,
@@ -95,6 +126,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     final notifier = ref.read(provider.notifier);
     if (_openPauses++ == 0) _resumeAfterPauses = ref.read(provider).isRunning;
     notifier.pause();
+    // The time may have run out just as this was tapped.
+    if (_isFinishing) return;
 
     final result = await open();
     if (result != null && mounted) await onResult(result);
@@ -121,7 +154,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
       case _StuckChoice.overwhelmed:
         setState(() => _currentAction = 'Take 3 slow deep breaths right now.');
       case _StuckChoice.lowEnergy:
-        await _leave();
+        await _leave('low_energy');
     }
   }
 
@@ -142,7 +175,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Leave', style: TextStyle(color: AppColors.textDisabled)),
+            child: const Text('Leave', style: TextStyle(color: AppColors.textSecondary)),
           ),
         ],
       ),
@@ -161,70 +194,77 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             border: Border.all(color: AppColors.border),
           ),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Sheet handle
-              Center(
-                child: Container(
-                  width: 48,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Title and compassionate header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // Sheet handle
+                  Center(
+                    child: Container(
+                      width: 48,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Title and compassionate header
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Icon(Icons.healing_rounded, size: 18, color: AppColors.primary),
-                      const SizedBox(width: 8),
-                      Text(
-                        'COMPASSIONATE PIVOT',
-                        style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
-                          letterSpacing: 1.0,
-                          fontWeight: FontWeight.w800,
+                      Flexible(
+                        child: Row(
+                          children: [
+                            const Icon(Icons.healing_rounded, size: 18, color: AppColors.primary),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'COMPASSIONATE PIVOT',
+                                style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
+                                  letterSpacing: 1.0,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary),
+                        onPressed: () => Navigator.of(ctx).pop(),
                       ),
                     ],
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary),
-                    onPressed: () => Navigator.of(ctx).pop(),
+                  const SizedBox(height: 4),
+                  Text(
+                    'What\'s blocking you?',
+                    style: AppTypography.headlineLarge(color: AppColors.textPrimary),
                   ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'What\'s blocking you?',
-                style: AppTypography.headlineLarge(color: AppColors.textPrimary),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Friction is natural. We calibrate down to make starting effortless.',
-                style: AppTypography.bodySmall(color: AppColors.textSecondary),
-              ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Friction is natural. We calibrate down to make starting effortless.',
+                    style: AppTypography.bodySmall(color: AppColors.textSecondary),
+                  ),
 
-              const SizedBox(height: 18),
+                  const SizedBox(height: 18),
 
-              // Reason 1: It's too difficult / Too big. Hidden once nothing smaller is left.
-              if (!StarterGenerator.isSmallest(_currentAction)) ...[
-                _buildFrictionOption(
-                  icon: Icons.compress_rounded,
-                  title: 'It\'s too difficult / too big',
-                  subtitle: 'Break it into a 5-second micro physical action',
-                  onTap: () => Navigator.of(ctx).pop(_StuckChoice.tooBig),
-                ),
-                const SizedBox(height: 10),
-              ],
+                  // Reason 1: It's too difficult / Too big. Hidden once nothing smaller is left.
+                  if (!StarterGenerator.isSmallest(_currentAction)) ...[
+                    _buildFrictionOption(
+                      icon: Icons.compress_rounded,
+                      title: 'It\'s too difficult / too big',
+                      subtitle: 'Break it into a 5-second micro physical action',
+                      onTap: () => Navigator.of(ctx).pop(_StuckChoice.tooBig),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
 
               // Reason 2: Don't know where to start
               _buildFrictionOption(
@@ -254,6 +294,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                 onTap: () => Navigator.of(ctx).pop(_StuckChoice.lowEnergy),
               ),
             ],
+              ),
+            ),
           ),
         );
       },
@@ -320,8 +362,20 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
       if (next.isFinished && !(previous?.isFinished ?? false)) {
         _finish(reachedEnd: true);
       }
+      if (next.isRunning != previous?.isRunning) _alerts.keepScreenOn(next.isRunning);
     });
 
+    return PopScope(
+      // The system back button asks first, like the close button.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_isFinishing) _confirmLeave();
+      },
+      child: _buildScreen(timerState, timerNotifier),
+    );
+  }
+
+  Widget _buildScreen(TimerStateData timerState, TimerNotifier timerNotifier) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -329,12 +383,8 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
-          onPressed: () => _whilePaused<bool>(
-            _showLeaveDialog,
-            (leave) async {
-              if (leave) await _leave();
-            },
-          ),
+          tooltip: 'Leave',
+          onPressed: _confirmLeave,
         ),
         title: Text('Focus Session', style: AppTypography.headlineSmall(color: AppColors.textPrimary)),
         centerTitle: true,
@@ -368,11 +418,13 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          'MOMENTUM IN PROGRESS',
-                          style: AppTypography.labelMedium(color: AppColors.secondary).copyWith(
-                            letterSpacing: 1.0,
-                            fontSize: 11,
+                        Flexible(
+                          child: Text(
+                            'MOMENTUM IN PROGRESS',
+                            style: AppTypography.labelMedium(color: AppColors.secondary).copyWith(
+                              letterSpacing: 1.0,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],

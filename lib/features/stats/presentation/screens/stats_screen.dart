@@ -10,6 +10,7 @@ import '../../../../core/utils/time_utils.dart';
 import '../../../../engine/ai/gemini_service.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../../shared/widgets/momentum_card.dart';
+import '../../../../shared/widgets/spread_row.dart';
 import '../providers/stats_provider.dart';
 
 class StatsScreen extends ConsumerStatefulWidget {
@@ -108,11 +109,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'YOUR STARTING PROFILE',
-                        style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.w800,
+                      Flexible(
+                        child: Text(
+                          'YOUR STARTING PROFILE',
+                          style: AppTypography.labelMedium(color: AppColors.primary).copyWith(
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ],
@@ -135,10 +138,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                     padding: const EdgeInsets.all(AppSpacing.lg),
                     child: Column(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        SpreadRow(
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
                                   width: 48,
@@ -155,30 +158,35 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 14),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                                      textBaseline: TextBaseline.alphabetic,
-                                      children: [
-                                        Text(
-                                          '${stats.totalStarts}',
-                                          style: AppTypography.stat(color: AppColors.textPrimary),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          'ignitions',
-                                          style: AppTypography.labelMedium(color: AppColors.primary)
-                                              .copyWith(fontWeight: FontWeight.w800),
-                                        ),
-                                      ],
-                                    ),
-                                    Text(
-                                      'Friction overcome total',
-                                      style: AppTypography.bodySmall(color: AppColors.textSecondary),
-                                    ),
-                                  ],
+                                Flexible(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                                        textBaseline: TextBaseline.alphabetic,
+                                        children: [
+                                          Text(
+                                            '${stats.totalStarts}',
+                                            style: AppTypography.stat(color: AppColors.textPrimary),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                            child: Text(
+                                              'ignitions',
+                                              style: AppTypography.labelMedium(color: AppColors.primary)
+                                                  .copyWith(fontWeight: FontWeight.w800),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        'Friction overcome total',
+                                        style: AppTypography.bodySmall(color: AppColors.textSecondary),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
@@ -190,6 +198,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                                 border: Border.all(color: AppColors.border),
                               ),
                               child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Icon(Icons.trending_up_rounded, size: 14, color: AppColors.primary),
                                   const SizedBox(width: 4),
@@ -206,8 +215,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         const SizedBox(height: 18),
 
                         // Weekly Micro-Sparks Visualizer (Stitch)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        SpreadRow(
                           children: [
                             Text(
                               'Starts per day',
@@ -224,11 +232,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             for (final (index, day) in stats.lastSevenDays.indexed)
-                              _buildSparkBar(
-                                'MTWTFSS'[day.day.weekday - 1],
-                                day.count,
-                                busiestDay,
-                                isToday: index == stats.lastSevenDays.length - 1,
+                              Flexible(
+                                child: _buildSparkBar(
+                                  'MTWTFSS'[day.day.weekday - 1],
+                                  day.count,
+                                  busiestDay,
+                                  isToday: index == stats.lastSevenDays.length - 1,
+                                ),
                               ),
                           ],
                         ),
@@ -307,15 +317,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                           children: [
                             const Icon(Icons.auto_awesome, color: AppColors.primary, size: 20),
                             const SizedBox(width: 8),
-                            Text(
-                              'Gemini AI Catalyst (Optional)',
-                              style: AppTypography.headlineSmall(color: AppColors.textPrimary),
+                            Flexible(
+                              child: Text(
+                                'Gemini AI Catalyst (Optional)',
+                                style: AppTypography.headlineSmall(color: AppColors.textPrimary),
+                              ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Momentum runs 80+ offline rules without internet. Add your Gemini API key to unlock personalized micro-action decomposition.',
+                          'Momentum runs 100+ offline rules without internet. Add your Gemini API key to unlock personalized micro-action decomposition.',
                           style: AppTypography.bodySmall(color: AppColors.textSecondary),
                         ),
                         const SizedBox(height: 14),

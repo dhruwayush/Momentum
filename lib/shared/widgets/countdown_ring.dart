@@ -39,32 +39,39 @@ class CountdownRing extends StatelessWidget {
             ),
           ),
           // Center Text
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                timeText,
-                style: const TextStyle(
-                  fontSize: 52,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                  letterSpacing: -1,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  subtitle!,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary.withOpacity(0.8),
-                    letterSpacing: 0.5,
+          Padding(
+            // Shrinks large text to stay inside the ring.
+            padding: EdgeInsets.all(size * 0.14),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    timeText,
+                    style: const TextStyle(
+                      fontSize: 52,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                      letterSpacing: -1,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
-                ),
-              ],
-            ],
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      subtitle!,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary.withOpacity(0.8),
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ],
       ),

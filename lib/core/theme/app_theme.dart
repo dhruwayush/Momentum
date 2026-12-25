@@ -13,6 +13,7 @@ class AppTheme {
   static ThemeData get lightTheme => light;
   static ThemeData get dark => ThemeData(
         useMaterial3: true,
+        fontFamily: AppTypography.fontFamily,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AppColors.backgroundDark,
         colorScheme: const ColorScheme.dark(
@@ -148,6 +149,7 @@ class AppTheme {
   // ─── Light Theme (Future) ────────────────────────────
   static ThemeData get light => ThemeData(
         useMaterial3: true,
+        fontFamily: AppTypography.fontFamily,
         brightness: Brightness.light,
         scaffoldBackgroundColor: AppColors.backgroundLight,
         colorScheme: const ColorScheme.light(

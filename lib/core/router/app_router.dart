@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../constants/app_constants.dart';
+import '../providers/app_providers.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/starter/presentation/screens/starter_screen.dart';
 import '../../features/timer/presentation/screens/timer_screen.dart';
@@ -30,67 +32,78 @@ class AppRoutes {
 ///                      ↓
 ///                    Stuck → Timer (smaller action)
 ///   Completion → Timer (keep going, same session)
-final GoRouter appRouter = GoRouter(
-  initialLocation: AppRoutes.home,
-  routes: [
-    GoRoute(
-      path: AppRoutes.home,
-      builder: (context, state) => const HomeScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.starter,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>? ?? {};
-        return StarterScreen(
-          task: args['task'] as String? ?? '',
-          initialSeconds: args['durationSeconds'] as int? ?? AppConstants.initialTimerSeconds,
-        );
-      },
-    ),
-    GoRoute(
-      path: AppRoutes.timer,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>? ?? {};
-        return TimerScreen(
-          starterAction: args['starterAction'] as String? ?? '',
-          taskName: args['taskName'] as String? ?? '',
-          durationSeconds: args['durationSeconds'] as int? ?? AppConstants.initialTimerSeconds,
-          sessionId: args['sessionId'] as String?,
-        );
-      },
-    ),
-    GoRoute(
-      path: AppRoutes.completion,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>? ?? {};
-        return CompletionScreen(
-          sessionId: args['sessionId'] as String? ?? '',
-          reachedEnd: args['reachedEnd'] as bool? ?? false,
-        );
-      },
-    ),
-    GoRoute(
-      path: AppRoutes.stuck,
-      builder: (context, state) {
-        final args = state.extra as Map<String, dynamic>? ?? {};
-        return StuckScreen(
-          currentAction: args['currentAction'] as String? ?? '',
-          taskName: args['taskName'] as String? ?? '',
-          cascadeDepth: args['cascadeDepth'] as int? ?? 0,
-        );
-      },
-    ),
-    GoRoute(
-      path: AppRoutes.history,
-      builder: (context, state) => const HistoryScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.stats,
-      builder: (context, state) => const StatsScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.onboarding,
-      builder: (context, state) => const OnboardingScreen(),
-    ),
-  ],
-);
+///
+/// New users see the onboarding first. Anyone with saved sessions already knows
+/// the app, so they skip it.
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final storage = ref.read(localStorageServiceProvider);
+  final isNewUser = !storage.isOnboardingDone() && storage.getSessions().isEmpty;
+  final router = GoRouter(
+    initialLocation: isNewUser ? AppRoutes.onboarding : AppRoutes.home,
+    routes: _routes,
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});
+
+final List<RouteBase> _routes = [
+  GoRoute(
+    path: AppRoutes.home,
+    builder: (context, state) => const HomeScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.starter,
+    builder: (context, state) {
+      final args = state.extra as Map<String, dynamic>? ?? {};
+      return StarterScreen(
+        task: args['task'] as String? ?? '',
+        initialSeconds: args['durationSeconds'] as int? ?? AppConstants.initialTimerSeconds,
+      );
+    },
+  ),
+  GoRoute(
+    path: AppRoutes.timer,
+    builder: (context, state) {
+      final args = state.extra as Map<String, dynamic>? ?? {};
+      return TimerScreen(
+        starterAction: args['starterAction'] as String? ?? '',
+        taskName: args['taskName'] as String? ?? '',
+        durationSeconds: args['durationSeconds'] as int? ?? AppConstants.initialTimerSeconds,
+        sessionId: args['sessionId'] as String?,
+      );
+    },
+  ),
+  GoRoute(
+    path: AppRoutes.completion,
+    builder: (context, state) {
+      final args = state.extra as Map<String, dynamic>? ?? {};
+      return CompletionScreen(
+        sessionId: args['sessionId'] as String? ?? '',
+        reachedEnd: args['reachedEnd'] as bool? ?? false,
+      );
+    },
+  ),
+  GoRoute(
+    path: AppRoutes.stuck,
+    builder: (context, state) {
+      final args = state.extra as Map<String, dynamic>? ?? {};
+      return StuckScreen(
+        currentAction: args['currentAction'] as String? ?? '',
+        taskName: args['taskName'] as String? ?? '',
+        cascadeDepth: args['cascadeDepth'] as int? ?? 0,
+      );
+    },
+  ),
+  GoRoute(
+    path: AppRoutes.history,
+    builder: (context, state) => const HistoryScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.stats,
+    builder: (context, state) => const StatsScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.onboarding,
+    builder: (context, state) => const OnboardingScreen(),
+  ),
+];

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class TimerStateData {
@@ -36,6 +37,7 @@ class TimerStateData {
 
 class TimerNotifier extends StateNotifier<TimerStateData> {
   Timer? _timer;
+  late DateTime _endsAt;
 
   TimerNotifier(int initialDurationSeconds)
       : super(TimerStateData(
@@ -49,18 +51,27 @@ class TimerNotifier extends StateNotifier<TimerStateData> {
 
   void _startTimer() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (state.remainingSeconds > 1) {
-        state = state.copyWith(remainingSeconds: state.remainingSeconds - 1);
-      } else {
-        _timer?.cancel();
-        state = state.copyWith(
-          remainingSeconds: 0,
-          isRunning: false,
-          isFinished: true,
-        );
-      }
-    });
+    _endsAt = clock.now().add(Duration(seconds: state.remainingSeconds));
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => sync());
+  }
+
+  /// Updates the time left from the clock.
+  ///
+  /// Counting ticks would fall behind, because phones suspend the app's timers
+  /// while the screen is locked.
+  void sync() {
+    if (!state.isRunning) return;
+    final left = (_endsAt.difference(clock.now()).inMilliseconds / 1000).ceil();
+    if (left <= 0) {
+      _timer?.cancel();
+      state = state.copyWith(
+        remainingSeconds: 0,
+        isRunning: false,
+        isFinished: true,
+      );
+    } else if (left != state.remainingSeconds) {
+      state = state.copyWith(remainingSeconds: left);
+    }
   }
 
   void togglePause() {
@@ -68,6 +79,8 @@ class TimerNotifier extends StateNotifier<TimerStateData> {
   }
 
   void pause() {
+    sync();
+    if (!state.isRunning) return;
     _timer?.cancel();
     state = state.copyWith(isRunning: false);
   }
