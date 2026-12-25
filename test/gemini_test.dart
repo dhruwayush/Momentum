@@ -94,7 +94,7 @@ void main() {
 
   // No local rule matches this task, so it is one Gemini would handle.
   const unusualTask = 'Sharpen the lawnmower';
-  const offlineStarter = 'Open the material you need for this task.';
+  const offlineStarter = 'Get one thing you need for this.';
 
   Future<void> saveKey(WidgetTester tester) async {
     await tester.tap(find.byIcon(Icons.bar_chart_rounded));

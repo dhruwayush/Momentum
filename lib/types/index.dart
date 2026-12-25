@@ -66,9 +66,9 @@ class StarterAction {
 
   /// Generic fallback when everything fails.
   static const StarterAction fallback = StarterAction(
-    action: 'Open the material you need for this task.',
+    action: 'Get one thing you need for this.',
     estimatedSeconds: 15,
-    starterType: 'generic_open',
+    starterType: 'generic_first_thing',
     confidence: 0.5,
     isFromAI: false,
   );

@@ -37,8 +37,8 @@ Avoiding a task
 
 - **Instant Starter Engine (Offline-First)**
   Generates a tiny first action using the pipeline:
-  `Normalize → Classify → Local rules → Gemini AI fallback → Category fallback → Validate`
-  Works completely offline out of the box across categories (`study`, `exercise`, `cleaning`, `writing`, `coding`, `communication`, `admin`, `creative`, `personal`).
+  `Normalize → Classify → Local rules → Gemini AI (if set up) → Everyday rules → Category fallback`
+  Works completely offline out of the box across categories (`study`, `exercise`, `cleaning`, `writing`, `coding`, `communication`, `admin`, `creative`, `personal`), plus everyday life: going out, sleep, showers, errands, chores and hard conversations.
 - **Optional Gemini AI Integration**
   Bring your own Google Gemini API key (`gemini-3.8-flash`) inside the Stats screen to generate tailored micro-actions and smarter "I'm stuck" decompositions. Saving a key checks it straight away, and any Gemini problem is shown under the key field. Stored locally on device via `shared_preferences`.
 - **2-Minute Start Timer**

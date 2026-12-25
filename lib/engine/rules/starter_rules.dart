@@ -183,6 +183,26 @@ class StarterRules {
     // ─── Cleaning ──────────────────────────────────────
     TaskCategory.cleaning: [
       StarterRule(
+        keywords: ['litter'],
+        action: 'Pick up the litter scoop.',
+        starterType: 'prepare_gear',
+      ),
+      StarterRule(
+        keywords: ['clean', 'bathroom'],
+        action: 'Pick up a cloth.',
+        starterType: 'prepare_gear',
+      ),
+      StarterRule(
+        keywords: ['wash', 'bathroom'],
+        action: 'Pick up a cloth.',
+        starterType: 'prepare_gear',
+      ),
+      StarterRule(
+        keywords: ['clean', 'fridge'],
+        action: 'Take one thing out of the fridge.',
+        starterType: 'micro_action',
+      ),
+      StarterRule(
         keywords: ['trash'],
         action: 'Pick up the trash bag.',
         starterType: 'prepare_gear',
@@ -510,6 +530,11 @@ class StarterRules {
       StarterRule(
         keywords: ['video', 'edit'],
         action: 'Open your video editor.',
+        starterType: 'open_tool',
+      ),
+      StarterRule(
+        keywords: ['take', 'photo'],
+        action: 'Open your camera.',
         starterType: 'open_tool',
       ),
       StarterRule(

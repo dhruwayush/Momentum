@@ -2,12 +2,13 @@ import 'dart:math' as math;
 import '../../types/index.dart';
 import '../../core/utils/string_utils.dart';
 import '../classifier/task_classifier.dart';
+import '../rules/everyday_rules.dart';
 import '../rules/starter_rules.dart';
 import '../validator/starter_validator.dart';
 
 /// Orchestrates starter generation.
 ///
-/// Pipeline: Normalize → Classify → Local rules → (AI fallback) → Validate
+/// Pipeline: Normalize → Classify → Local rules → (AI) → Everyday rules → Fallbacks
 ///
 /// AI is pluggable — the generator works fully offline via local rules.
 class StarterGenerator {
@@ -27,8 +28,9 @@ class StarterGenerator {
   /// Priority:
   /// 1. Local rule match → instant, offline
   /// 2. AI generation → if available and online
-  /// 3. Category fallback → always available
-  /// 4. Global fallback → last resort
+  /// 3. Everyday rule match → offline
+  /// 4. Category fallback → when only the kind of task is known
+  /// 5. Global fallback → last resort
   Future<StarterAction> generate(String rawTask) async {
     // Step 1: Normalize
     final normalized = normalizeTask(rawTask);
@@ -40,7 +42,8 @@ class StarterGenerator {
     final category = TaskClassifier.classify(rawTask);
 
     // Step 3: Try local rules first (instant, no API)
-    final localMatch = StarterRules.findMatch(rawTask, category);
+    final localMatch =
+        EverydayRules.findByFirstWord(rawTask) ?? StarterRules.findMatch(rawTask, category);
     if (localMatch != null) {
       return StarterValidator.validate(localMatch);
     }
@@ -57,13 +60,17 @@ class StarterGenerator {
       }
     }
 
-    // Step 5: Category-level fallback
+    // Step 5: Everyday tasks that fit no category
+    final everydayMatch = EverydayRules.findMatch(rawTask, category);
+    if (everydayMatch != null) return everydayMatch;
+
+    // Step 6: Category-level fallback
     final categoryFallback = StarterRules.categoryFallbacks[category];
     if (categoryFallback != null) {
       return StarterValidator.validate(categoryFallback);
     }
 
-    // Step 6: Global fallback
+    // Step 7: Global fallback
     return StarterAction.fallback;
   }
 
@@ -129,9 +136,11 @@ class StarterGenerator {
     final moveOne = RegExp(r'^(?:Put|Remove) (one .+?) (?:in|from) ').firstMatch(current);
     if (moveOne != null) return 'Find ${moveOne[1]}.';
 
+    if (current.startsWith('Write down')) return 'Pick up a pen.';
+
     // "Open your notes." → "Find your notes."
     final prepare = RegExp(
-      r'^(Open|Put on|Pick up|Take out|Set up|Lay out|Pack|Wash|Get(?= the ))\b',
+      r'^(Open(?! the fridge)|Put on|Pick up|Take out|Set up|Lay out|Pack|Wash|Fill|Get out|Get(?= (?:the|one|a) ))\b',
     );
     if (prepare.hasMatch(current)) return current.replaceFirst(prepare, 'Find');
 
