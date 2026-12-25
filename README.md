@@ -75,7 +75,7 @@ Avoiding a task
 
 ## Website
 
-The product page is in `website/public` (plain HTML, CSS and JavaScript) and is hosted on Vercel, which uses `website` as its root directory. Its demo runs the app's own suggestion engine. After changing anything in `lib/engine`, compile it again:
+The product page, [momentum-start.vercel.app](https://momentum-start.vercel.app), is in `website/public` (plain HTML, CSS and JavaScript) and is hosted on Vercel, which uses `website` as its root directory. Its demo runs the app's own suggestion engine. After changing anything in `lib/engine`, compile it again:
 
 ```bash
 dart compile js -O2 --csp --no-source-maps -o website/public/engine.js website/engine.dart
