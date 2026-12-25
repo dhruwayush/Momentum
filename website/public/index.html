@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum: one tiny step, two minutes, started</title>
+<meta name="description" content="Momentum is a free Android app for the thing you keep putting off. It gives you one tiny first step and two minutes to do it. No account, no lists, no ads.">
+<meta name="theme-color" content="#f97316">
+<meta property="og:type" content="website">
+<meta property="og:title" content="What are you avoiding?">
+<meta property="og:description" content="Get one tiny first step and two minutes to do it. A free Android app.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/img/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/icon-192.png">
+<link rel="preload" href="/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/engine.js" defer></script>
+<script src="/main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#how">Skip to how it works</a>
+
+<div class="hero" id="top">
+  <header class="nav wrap">
+    <a class="brand" href="/" aria-label="Momentum, home">
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M13.5 2 4.5 13.6h6L9.6 22l9.9-12.4h-6.6z"/></svg>
+      Momentum
+    </a>
+    <nav aria-label="Main">
+      <a class="nav-link" href="#how">How it works</a>
+      <a class="nav-link" href="#privacy">Privacy</a>
+      <a class="nav-download" href="#download">Download</a>
+    </nav>
+  </header>
+
+  <main class="stage wrap" id="stage">
+    <form class="view" id="ask">
+      <h1><label for="task">What are you avoiding?</label></h1>
+      <div class="field">
+        <input id="task" name="task" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="go" placeholder="Going out" required>
+        <button class="btn btn-ink" type="submit">Get a first step</button>
+      </div>
+      <p class="examples">Or try
+        <button type="button">call the bank</button>
+        <button type="button">write my essay</button>
+        <button type="button">clean the kitchen</button>
+      </p>
+      <p class="lede">Momentum is a free Android app that gives you one tiny first step, then two minutes to do it. Try it right here.</p>
+    </form>
+
+    <section class="view" id="step" hidden>
+      <p class="about">Your first step for <b data-task></b></p>
+      <h2 class="big" data-step tabindex="-1"></h2>
+      <div class="actions">
+        <button class="btn btn-ink" id="start">Start 2 minutes</button>
+        <button class="btn btn-line" id="smaller">Smaller</button>
+        <button class="btn btn-line" id="other">Not this</button>
+      </div>
+      <button class="text-btn" data-restart>Choose something else</button>
+    </section>
+
+    <section class="view run" id="run" hidden>
+      <div class="ring">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="90"/>
+          <circle id="arc" cx="100" cy="100" r="90" pathLength="1"/>
+        </svg>
+        <p role="timer" aria-label="Time left" id="clock">2:00</p>
+      </div>
+      <div>
+        <p class="about">That is all you need to do right now</p>
+        <h2 class="big" data-step tabindex="-1"></h2>
+        <div class="actions">
+          <button class="btn btn-ink" id="done">Done! I started</button>
+          <button class="btn btn-line" id="pause">Pause</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="finish" hidden>
+      <h2 class="big" tabindex="-1">You started.</h2>
+      <p class="lede">The hardest part is already behind you. Keep going, or stop here. Both count.</p>
+      <div class="actions">
+        <a class="btn btn-ink" href="#download">Get the app</a>
+        <button class="btn btn-line" data-restart>Start something else</button>
+      </div>
+    </section>
+    <noscript><p class="lede">Turn on JavaScript to try it here, or <a href="#download">download the app</a>.</p></noscript>
+  </main>
+</div>
+
+<section class="how" id="how">
+  <div class="wrap">
+    <h2>You don’t need to finish. You only need to start.</h2>
+    <ol class="screens">
+      <li>
+        <img src="/img/home.webp" width="720" height="1480" alt="The home screen asks “What are you avoiding?” with “Going out” typed in and two minutes selected." loading="lazy">
+        <h3>Say what it is</h3>
+        <p>A few words will do. There are no deadlines, projects or priorities to fill in.</p>
+      </li>
+      <li>
+        <img src="/img/step.webp" width="720" height="1480" alt="The first step for going out: “Put on your shoes.” Below it are Start, Smaller and Not this." loading="lazy">
+        <h3>Get one step</h3>
+        <p>Make it smaller, swap it, or write your own. The app remembers it for next time.</p>
+      </li>
+      <li>
+        <img src="/img/timer.webp" width="720" height="1480" alt="The timer with one minute and 57 seconds left, and the step underneath." loading="lazy">
+        <h3>Do it for two minutes</h3>
+        <p>Then carry on for 10 or 25 more, or stop. Leaving early still counts as a start.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="stuck">
+  <div class="wrap">
+    <h2>Stuck halfway? Tell it why.</h2>
+    <dl>
+      <div><dt>It feels too big</dt><dd>The step gets smaller, until it is small enough.</dd></div>
+      <div><dt>I don’t know where to start</dt><dd>You get a different first step.</dd></div>
+      <div><dt>I’m feeling overwhelmed</dt><dd>Three slow breaths come first.</dd></div>
+      <div><dt>I’m too tired right now</dt><dd>You stop, and your start still counts.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="later">
+  <div class="wrap">
+    <div class="later-head">
+      <h2>The next start is easier</h2>
+      <img src="/img/notification.webp" width="656" height="234" alt="A notification from Momentum: “Time’s up. You started!”" loading="lazy">
+    </div>
+    <ul>
+      <li><h3>Put your phone down</h3><p>A notification tells you when time is up, even if the screen is locked.</p></li>
+      <li><h3>Start again in one tap</h3><p>Recent tasks begin straight away with the step you used last time.</p></li>
+      <li><h3>Keep it on your home screen</h3><p>A widget shows your recent tasks, one tap from their first step.</p></li>
+      <li><h3>One reminder, if you want it</h3><p>Pick a time. It is off until you turn it on, and quiet on days you have already started.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="privacy" id="privacy">
+  <div class="wrap">
+    <h2>What you’re avoiding is your business</h2>
+    <div class="privacy-text">
+      <p>Momentum has no account, no ads and no tracking. It works offline, and we never receive your tasks or history. You can delete one entry or all of them.</p>
+      <p>There is one optional extra. If you add your own Google Gemini key, the app can send a task and its step to Google to write a better one. Without a key, it never does.</p>
+      <p>The demo on this page runs in your browser. What you type is not sent anywhere.</p>
+    </div>
+  </div>
+</section>
+
+<section class="download" id="download">
+  <div class="wrap">
+    <h2 id="elapsed">Two minutes is enough to start.</h2>
+    <div class="get">
+      <div>
+        <a class="btn btn-ember" href="/downloads/momentum-1.2.0.apk" download>Download for Android</a>
+        <p class="meta">Free. Version 1.2.0, 18&nbsp;MB. Needs a 64-bit phone with Android&nbsp;7 or newer.</p>
+      </div>
+      <ol>
+        <li>Open this page on your Android phone and download the file.</li>
+        <li>Open it. Android will ask you to allow installs from your browser, because Momentum is not on Google Play.</li>
+        <li>Tap Install, then say what you’re avoiding.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Momentum</span>
+    <a href="https://github.com/dhruwayush/Momentum">Source code on GitHub</a>
+    <a href="#top">Back to the top</a>
+  </div>
+</footer>
+</body>
+</html>
