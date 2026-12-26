@@ -90,7 +90,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     super.dispose();
   }
 
-  /// Sets the alarm, and saves the timer in case Android closes the app.
+  /// Sets the alarm, and saves the timer in case the phone closes the app.
   void _markRunning() {
     _isMarkedRunning = true;
     final endsAt = ref.read(_timerProvider.notifier).endsAt;

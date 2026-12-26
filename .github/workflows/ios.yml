@@ -1,0 +1,64 @@
+# Builds the iPhone app and tests it on a simulated iPhone. No Apple account.
+name: iPhone app
+
+on:
+  push:
+    paths: [ios/**, lib/**, assets/**, pubspec.*, .github/workflows/ios.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.38.7
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - &flutter
+        name: Get Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" precache --ios
+          xcodebuild -version
+      - name: Build
+        run: flutter build ios --simulator --debug
+      - name: Test on a simulated iPhone
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+$"))] | last | .udid')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id"
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination "id=$id" -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" | grep -vE '^(    |$)' | tail -400; exit ${PIPESTATUS[0]}
+      - name: Collect screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/tests.xcresult" --output-path screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+
+  release:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - *flutter
+      - name: Build for real iPhones, unsigned
+        run: flutter build ios --release --no-codesign
+      - name: Check the app and its widget
+        run: |
+          cd build/ios/iphoneos
+          du -sh Runner.app
+          for info in Runner.app/Info.plist Runner.app/PlugIns/RecentTasksWidget.appex/Info.plist; do
+            plutil -extract CFBundleShortVersionString raw "$info"
+          done

@@ -125,6 +125,12 @@ void main() {
     });
   });
 
+  testWidgets('the iPhone app has the reminder too', (tester) async {
+    await launchApp(tester);
+    await openStats(tester);
+    expect(find.text('Daily reminder'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   test('the Android parts are registered', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     for (final part in ['.DailyReminderReceiver', '.RecentTasksWidget', 'RECEIVE_BOOT_COMPLETED', 'BOOT_COMPLETED"/>']) {

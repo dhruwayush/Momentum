@@ -5,8 +5,8 @@ import 'browser.dart';
 
 final timerAlertsProvider = Provider<TimerAlerts>((ref) => const TimerAlerts());
 
-/// Tells the user when the timer ends. On Android this also works while the
-/// phone is locked (see TimerAlarm.kt). In a browser it is a sound, if the page
+/// Tells the user when the timer ends. On Android and iOS this also works while
+/// the phone is locked (see TimerAlarm.kt and TimerAlarm.swift). In a browser it is a sound, if the page
 /// is open. Elsewhere it is a simple sound.
 class TimerAlerts {
   static const channel = MethodChannel('momentum/timer');
@@ -37,7 +37,7 @@ class TimerAlerts {
     await SystemSound.play(SystemSoundType.alert);
   }
 
-  /// Whether Android handled [method]. The timer still works if it did not.
+  /// Whether the phone handled [method]. The timer still works if it did not.
   Future<bool> _call(String method, [Map<String, Object>? arguments]) async {
     try {
       await channel.invokeMethod<void>(method, arguments);

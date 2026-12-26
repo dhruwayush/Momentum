@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/app_providers.dart';
 
 /// When the daily reminder comes, in minutes after midnight. Null when off.
-/// Android shows it (see DailyReminder.kt).
+/// Android and iOS show it (see DailyReminder.kt and DailyReminder.swift).
 final dailyReminderProvider = StateNotifierProvider<DailyReminder, int?>(DailyReminder.new);
 
 class DailyReminder extends StateNotifier<int?> {
@@ -14,7 +14,9 @@ class DailyReminder extends StateNotifier<int?> {
 
   DailyReminder(this._ref) : super(_ref.read(localStorageServiceProvider).getReminder());
 
-  static bool get isSupported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get isSupported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
   /// Returns false if the user does not allow notifications.
   Future<bool> turnOn(int minutes) async {

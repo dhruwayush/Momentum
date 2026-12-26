@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final homeWidgetProvider = Provider<HomeWidget>((ref) => const HomeWidget());
 
-/// The widget on the phone's home screen (see RecentTasksWidget.kt).
+/// The widget on the phone's home screen (see RecentTasksWidget.kt and
+/// RecentTasksWidget.swift).
 class HomeWidget {
   static const channel = MethodChannel('momentum/widget');
 

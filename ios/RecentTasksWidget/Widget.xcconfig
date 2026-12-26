@@ -1,0 +1,2 @@
+// The widget has the same version as the app.
+#include "../Flutter/Generated.xcconfig"
