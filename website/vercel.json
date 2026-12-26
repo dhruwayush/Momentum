@@ -4,9 +4,15 @@
   "installCommand": "",
   "buildCommand": "",
   "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/app/fonts/:path*",
+      "destination": "https://fonts.gstatic.com/s/:path*"
+    }
+  ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!app(?:/|$)).*)",
       "headers": [
         { "key": "Content-Security-Policy", "value": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
@@ -14,12 +20,24 @@
       ]
     },
     {
+      "source": "/app/:path*",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
       "source": "/(fonts|img)/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800" }
+      ]
     },
     {
       "source": "/downloads/(.*).apk",
-      "headers": [{ "key": "Content-Type", "value": "application/vnd.android.package-archive" }]
+      "headers": [
+        { "key": "Content-Type", "value": "application/vnd.android.package-archive" }
+      ]
     }
   ]
 }

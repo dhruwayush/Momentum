@@ -10,6 +10,7 @@ class LocalStorageService {
   static const String _keySessions = 'momentum_sessions_v1';
   static const String _keySteps = 'momentum_steps_v1';
   static const String _keyReminder = 'momentum_reminder_minutes';
+  static const String _keyInstallHintClosed = 'momentum_install_hint_closed';
   static const String _keyApiKey = 'momentum_gemini_api_key';
   // v2: the three-page onboarding, which everyone sees once.
   static const String _keyOnboardingDone = 'momentum_onboarding_v2_done';
@@ -65,6 +66,12 @@ class LocalStorageService {
     await _prefs.remove(_keySessions);
     await _prefs.remove(_keySteps);
   }
+
+  // --- Home screen hint (web version) ---
+
+  bool isInstallHintClosed() => _prefs.getBool(_keyInstallHintClosed) ?? false;
+
+  Future<void> closeInstallHint() => _prefs.setBool(_keyInstallHintClosed, true);
 
   // --- First step last used for each task ---
 

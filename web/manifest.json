@@ -1,11 +1,12 @@
 {
+    "id": "/app/",
     "name": "Momentum",
     "short_name": "Momentum",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0C0A09",
-    "theme_color": "#F97316",
-    "description": "A behavioral anti-procrastination app: You don't need to finish, you only need to start.",
+    "theme_color": "#0C0A09",
+    "description": "Say what you're avoiding, get one tiny first step, and start for two minutes.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
@@ -31,5 +32,6 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "scope": "."
 }

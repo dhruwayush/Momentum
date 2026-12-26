@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/app/">
+  <meta charset="UTF-8">
+  <title>Momentum</title>
+  <meta name="description" content="Say what you're avoiding, get one tiny first step, and start for two minutes.">
+  <meta name="theme-color" content="#0c0a09">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Momentum">
+  <link rel="apple-touch-icon" href="icons/Icon-maskable-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { height: 100%; margin: 0; background: #0c0a09; }
+    #loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; padding: 24px; text-align: center; color: #fafaf9; font: 500 17px/1.5 system-ui, sans-serif;
+    }
+    #loading svg { width: 72px; fill: #f97316; animation: wait 1.6s ease-in-out infinite; }
+    #loading p { margin: 0; }
+    #loading .problem { display: none; }
+    #loading.failed svg { animation: none; }
+    #loading.failed .problem { display: block; }
+    #loading a { color: #fb923c; }
+    @keyframes wait { 50% { opacity: 0.35; } }
+    @media (prefers-reduced-motion: reduce) { #loading svg { animation: none; } }
+  </style>
+  <script src="momentum.js"></script>
+</head>
+<body>
+  <div id="loading" role="status" aria-label="Opening Momentum">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.6h6L9.6 22l9.9-12.4h-6.6z"/></svg>
+    <p class="problem">Momentum couldn’t open. Check your connection, then <a href="">try again</a>.<br>If that doesn’t help, update your phone or browser.</p>
+    <noscript><p>Turn on JavaScript to use Momentum.</p></noscript>
+  </div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

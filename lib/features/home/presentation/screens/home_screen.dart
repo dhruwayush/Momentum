@@ -12,6 +12,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/momentum_button.dart';
 import '../../../history/presentation/providers/history_provider.dart';
 import '../../../../shared/widgets/spread_row.dart';
+import '../widgets/install_hint.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -139,6 +140,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ],
                   ),
+
+                  const InstallHint(),
 
                   const SizedBox(height: AppSpacing.xl),
 

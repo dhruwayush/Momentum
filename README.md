@@ -158,6 +158,15 @@ flutter analyze
 flutter test
 ```
 
+### Web Version
+
+The app also runs in a browser, at [momentum-start.vercel.app/app](https://momentum-start.vercel.app/app/). iPhone users can add it to their home screen. It has no alarm while the phone is locked, no daily reminder and no widget.
+
+```bash
+flutter run -d chrome     # try it
+website/build_app.sh      # build it into website/public/app, then commit that
+```
+
 ### Release Builds
 
 ```bash

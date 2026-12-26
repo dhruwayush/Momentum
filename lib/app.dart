@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/router/app_router.dart';
+import 'core/services/browser.dart';
 import 'core/services/home_widget.dart';
 import 'core/theme/app_theme.dart';
 import 'features/history/presentation/providers/history_provider.dart';
@@ -25,6 +26,7 @@ class _MomentumAppState extends ConsumerState<MomentumApp> {
       fireImmediately: true,
     );
     _homeWidget.listen(_openTask);
+    onBrowserBack(() => ref.read(appRouterProvider).routerDelegate.popRoute());
   }
 
   @override

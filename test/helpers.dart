@@ -5,7 +5,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:momentum/app.dart';
 import 'package:momentum/core/providers/app_providers.dart';
+import 'package:momentum/core/services/browser.dart';
 import 'package:momentum/core/storage/local_storage_service.dart';
+import 'package:momentum/features/home/presentation/widgets/install_hint.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Starts the app with [saved] in storage, for someone who has already seen the
@@ -18,6 +20,7 @@ Future<LocalStorageService> launchApp(
   // Tall enough that every control is on screen.
   Size size = const Size(800, 1600),
   double textScale = 1,
+  InstallPlace? installPlace,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -36,6 +39,7 @@ Future<LocalStorageService> launchApp(
     ProviderScope(
       overrides: [
         localStorageServiceProvider.overrideWithValue(storage),
+        installPlaceProvider.overrideWithValue(installPlace),
         httpClientProvider.overrideWithValue(
           client ?? MockClient((_) async => http.Response('', 500)),
         ),
