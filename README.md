@@ -158,6 +158,16 @@ flutter analyze
 flutter test
 ```
 
+### iPhone App
+
+The iPhone app is in `ios/`, with a home screen widget. It needs iOS 15 or newer. Building it takes a Mac with Xcode:
+
+```bash
+flutter run               # on a simulated iPhone
+```
+
+Without a Mac, GitHub does it: the [iPhone app workflow](.github/workflows/ios.yml) builds the app after each change and tests it on a simulated iPhone, with screenshots. Putting it on a real iPhone needs signing with an Apple account, and TestFlight and the App Store need the paid Apple Developer Program.
+
 ### Web Version
 
 The app also runs in a browser, at [momentum-start.vercel.app/app](https://momentum-start.vercel.app/app/). iPhone users can add it to their home screen. It has no alarm while the phone is locked, no daily reminder and no widget.
